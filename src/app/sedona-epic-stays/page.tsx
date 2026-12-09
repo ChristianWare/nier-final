@@ -68,6 +68,7 @@ export default function SedonaEpicStaysPage() {
             home, in SUVs, Sprinters and mini-buses.
           </>
         }
+        website={{ name: "Sedona Epic Stays", href: "https://sedonaepicstays.com/" }}
         stat={{
           quote:
             "Have used this service multiple times. The drivers are great. Always very professional and prompt. You can tell they care about safety and a great customer experience, would definitely recommend it.",

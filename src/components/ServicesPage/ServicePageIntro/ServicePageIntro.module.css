@@ -28,6 +28,18 @@
   font-size: 1.8rem;
 }
 
+.websiteLink {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 1.6rem;
+  font-weight: 500;
+}
+
+.websiteLink:hover {
+  opacity: 0.8;
+}
+
 .btn {
   margin-bottom: 8rem;
 }

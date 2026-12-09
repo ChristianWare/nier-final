@@ -69,6 +69,7 @@ export default function WekoPaPage() {
             and back again, at one flat rate.
           </>
         }
+        website={{ name: "We-Ko-Pa Golf Club", href: "https://wekopa.com/" }}
         stat={{
           quote:
             "Have used this service multiple times. The drivers are great. Always very professional and prompt. You can tell they care about safety and a great customer experience, would definitely recommend it.",

@@ -70,6 +70,7 @@ export default function DenuHotelPage() {
             hotel&apos;s front door and Phoenix Sky Harbor or Mesa Gateway.
           </>
         }
+        website={{ name: "Denū Hotel & Spa", href: "https://www.denuhotel.com/" }}
         stat={{
           quote:
             "Have used this service multiple times. The drivers are great. Always very professional and prompt. You can tell they care about safety and a great customer experience, would definitely recommend it.",

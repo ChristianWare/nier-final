@@ -14,6 +14,8 @@ interface ServicePageIntroProps {
   label?: string;
   /** A short paragraph under the h1, e.g. about a partner. */
   description?: React.ReactNode;
+  /** The partner's own site, linked under the description (new tab). */
+  website?: { name: string; href: string };
   heroImage: StaticImageData | string;
   /** Renders a custom element (e.g. WekoPaBookingTrigger) directly under the h1 */
   button?: React.ReactNode;
@@ -28,6 +30,7 @@ export default function ServicePageIntro({
   heroImage,
   label = "",
   description,
+  website,
   button,
   btnText,
   btnLink,
@@ -42,6 +45,16 @@ export default function ServicePageIntro({
               <h1 className={styles.heading}>{heading}</h1>
               {description ? (
                 <p className={styles.description}>{description}</p>
+              ) : null}
+              {website ? (
+                <a
+                  href={website.href}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className={styles.websiteLink}
+                >
+                  Visit {website.name} website
+                </a>
               ) : null}
               {button ? (
                 <div className={styles.btn}>{button}</div>
