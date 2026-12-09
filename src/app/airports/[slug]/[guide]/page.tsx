@@ -57,13 +57,11 @@ export async function generateMetadata({
       url: canonical,
       type: "article",
       siteName: "Nier Transportation",
-      images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
       title: g.metaTitle,
       description: g.metaDescription,
-      images: [`${SITE_URL}/og-image.png`],
     },
   };
 }

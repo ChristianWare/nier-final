@@ -30,7 +30,6 @@ export const metadata: Metadata = {
     url: canonical,
     type: "website",
     siteName: "Nier Transportation",
-    images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630 }],
   },
 };
 

@@ -26,7 +26,6 @@ import CharterTable from "@/components/charterPage/CharterTable/CharterTable";
 type Params = { slug: string };
 
 const SITE_URL = "https://www.niertransportation.com";
-const OG_IMAGE = `${SITE_URL}/og-image.png`;
 
 export function generateStaticParams() {
   return routesData.map((r) => ({ slug: r.slug }));
@@ -54,20 +53,11 @@ export async function generateMetadata({
       url: canonical,
       type: "website",
       siteName: "Nier Transportation",
-      images: [
-        {
-          url: OG_IMAGE,
-          width: 1200,
-          height: 630,
-          alt: `Nier Transportation — ${route.origin} to ${route.destination} Car Service`,
-        },
-      ],
     },
     twitter: {
       card: "summary_large_image",
       title: route.metaTitle,
       description: route.metaDescription,
-      images: [OG_IMAGE],
     },
   };
 }

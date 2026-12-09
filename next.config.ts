@@ -8,6 +8,11 @@ const withBundleAnalyzer = bundleAnalyzer({
 const isProd = process.env.NODE_ENV === "production";
 
 const nextConfig: NextConfig = {
+  // Link previews made on request (a page not built ahead, like a fleet
+  // page) still need their font and default background.
+  outputFileTracingIncludes: {
+    "/**": ["./src/lib/og/fonts/**", "./public/images/og/default.jpg"],
+  },
   async redirects() {
     return [
       {
@@ -168,12 +173,14 @@ const nextConfig: NextConfig = {
       // Everything else in the matrix collapses to its parent page.
       // (Two segments only — real one-segment pages are untouched.)
       {
-        source: "/services/:slug/:city",
+        // Not the link-preview pictures (opengraph-image, twitter-image).
+        source: "/services/:slug/:city((?!opengraph-image|twitter-image)[^/]+)",
         destination: "/services/:slug",
         permanent: true,
       },
       {
-        source: "/fleet/:slug/:city",
+        // Not the link-preview pictures (opengraph-image, twitter-image).
+        source: "/fleet/:slug/:city((?!opengraph-image|twitter-image)[^/]+)",
         destination: "/fleet/:slug",
         permanent: true,
       },

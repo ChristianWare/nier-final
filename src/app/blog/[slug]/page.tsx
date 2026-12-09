@@ -44,9 +44,6 @@ export async function generateMetadata({
   const description =
     post.excerpt ||
     `Read this article from ${CLIENT_NAME} on luxury ground transportation in Phoenix and Scottsdale.`;
-  const ogImage = post.coverImage
-    ? `${SITE_URL}${post.coverImage.src}`
-    : `${SITE_URL}/og-image.png`;
   const canonical = `${SITE_URL}/blog/${post.slug.current}`;
 
   return {
@@ -58,14 +55,7 @@ export async function generateMetadata({
       description,
       type: "article",
       url: canonical,
-      images: [
-        {
-          url: ogImage,
-          width: 1200,
-          height: 630,
-          alt: post.coverImage?.alt || post.title,
-        },
-      ],
+      // The picture is ./opengraph-image.tsx: the cover, logo and title.
       publishedTime: post.publishedAt,
       modifiedTime: post.updatedAt,
       tags: post.tags?.map((t) => t.name),
@@ -74,7 +64,6 @@ export async function generateMetadata({
       card: "summary_large_image",
       title,
       description,
-      images: [ogImage],
     },
   };
 }

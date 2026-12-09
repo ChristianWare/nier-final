@@ -47,7 +47,6 @@ import { BUSINESS_REF } from "@/lib/schema";
 
 type Params = { slug: string };
 
-const OG_IMAGE = `${SITE_URL}/og-image.png`;
 
 export function generateStaticParams() {
   return airportsData.map((a) => ({ slug: a.slug }));
@@ -75,20 +74,11 @@ export async function generateMetadata({
       url: canonical,
       type: "website",
       siteName: "Nier Transportation",
-      images: [
-        {
-          url: OG_IMAGE,
-          width: 1200,
-          height: 630,
-          alt: `Nier Transportation — ${airport.shortName} Airport Car Service`,
-        },
-      ],
     },
     twitter: {
       card: "summary_large_image",
       title: airport.metaTitle,
       description: airport.metaDescription,
-      images: [OG_IMAGE],
     },
   };
 }

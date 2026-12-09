@@ -25,7 +25,6 @@ import { BUSINESS_REF } from "@/lib/schema";
 type Params = { city: string };
 
 const SITE_URL = "https://www.niertransportation.com";
-const OG_IMAGE = `${SITE_URL}/og-image.png`;
 
 const descriptionOverrides: Partial<Record<string, string>> = {
   scottsdale:
@@ -94,20 +93,11 @@ export async function generateMetadata({
       url: canonical,
       type: "website",
       siteName: "Nier Transportation",
-      images: [
-        {
-          url: OG_IMAGE,
-          width: 1200,
-          height: 630,
-          alt: `Nier Transportation — Black Car Service ${city.name}, AZ`,
-        },
-      ],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [OG_IMAGE],
     },
   };
 }

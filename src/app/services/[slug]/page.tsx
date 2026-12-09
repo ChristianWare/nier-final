@@ -16,7 +16,6 @@ import guideStyles from "@/components/charterPage/CharterGuide/CharterGuide.modu
 type Params = { slug: string };
 
 const SITE_URL = "https://www.niertransportation.com";
-const OG_IMAGE = `${SITE_URL}/og-image.png`;
 
 /* Airport runs vs. intercity runs — used to route each set of links to
    the service page where they're thematically relevant. */
@@ -95,20 +94,11 @@ export async function generateMetadata({
       url: canonical,
       type: "website",
       siteName: "Nier Transportation",
-      images: [
-        {
-          url: OG_IMAGE,
-          width: 1200,
-          height: 630,
-          alt: `Nier Transportation — ${svc.title}`,
-        },
-      ],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [OG_IMAGE],
     },
   };
 }
