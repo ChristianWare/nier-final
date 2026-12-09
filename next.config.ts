@@ -8,10 +8,10 @@ const withBundleAnalyzer = bundleAnalyzer({
 const isProd = process.env.NODE_ENV === "production";
 
 const nextConfig: NextConfig = {
-  // Link previews made on request (a page not built ahead, like a fleet
-  // page) still need their font and default background.
+  // A link preview made on request (a page added since the last build)
+  // still needs the default background; nothing else from /public.
   outputFileTracingIncludes: {
-    "/**": ["./src/lib/og/fonts/**", "./public/images/og/default.jpg"],
+    "/**": ["./public/images/og/default.jpg"],
   },
   async redirects() {
     return [

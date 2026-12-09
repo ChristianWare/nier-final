@@ -25,8 +25,11 @@ export const DEFAULT_OG_BACKGROUND = "images/og/default.jpg";
 /** A picture under /public ("images/other/Wekopa.jpg"), or an imported one. */
 export type OgBackground = string | StaticImageData | null | undefined;
 
-const PUBLIC_DIR = path.join(process.cwd(), "public");
-const FONT_DIR = path.join(process.cwd(), "src/lib/og/fonts");
+// The backgrounds are read while the site builds, from paths only known
+// then. turbopackIgnore keeps the build from packing all of /public (its
+// videos are hundreds of MB) into every server function to cover them;
+// Vercel refuses functions over 250 MB.
+const PUBLIC_DIR = path.join(/* turbopackIgnore: true */ process.cwd(), "public");
 
 // ─── Fonts (Inter, as on the site; satori can't read woff2) ─────────────────
 // The full Inter (inter-ui 3.19, OFL), so letters like the ū in Denū work.
@@ -35,19 +38,15 @@ let fontsPromise: Promise<
 > | null = null;
 
 function loadFonts() {
-  fontsPromise ??= Promise.all(
-    (
-      [
-        ["Inter", "Inter-SemiBold.woff", 600],
-        ["Inter", "Inter-ExtraBold.woff", 800],
-      ] as const
-    ).map(async ([name, file, weight]) => ({
-      name,
-      data: await readFile(path.join(FONT_DIR, file)),
-      weight,
-      style: "normal" as const,
-    })),
-  );
+  // new URL(..., import.meta.url) is how the bundler ships a file next to
+  // this module: exactly these two, nothing else.
+  fontsPromise ??= Promise.all([
+    readFile(new URL("./fonts/Inter-SemiBold.woff", import.meta.url)),
+    readFile(new URL("./fonts/Inter-ExtraBold.woff", import.meta.url)),
+  ]).then(([semi, extra]) => [
+    { name: "Inter", data: semi, weight: 600 as const, style: "normal" as const },
+    { name: "Inter", data: extra, weight: 800 as const, style: "normal" as const },
+  ]);
   return fontsPromise;
 }
 
@@ -61,21 +60,21 @@ async function indexPublicImages() {
   const found = new Map<string, string>();
   const walk = async (dir: string) => {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
+      const full = path.join(/* turbopackIgnore: true */ dir, entry.name);
       if (entry.isDirectory()) await walk(full);
       else if (!found.has(entry.name.toLowerCase())) {
         found.set(entry.name.toLowerCase(), full);
       }
     }
   };
-  await walk(path.join(PUBLIC_DIR, "images"));
+  await walk(path.join(/* turbopackIgnore: true */ PUBLIC_DIR, "images"));
   return found;
 }
 
 async function backgroundFile(bg: OgBackground): Promise<string | null> {
   if (!bg) return null;
   if (typeof bg === "string") {
-    return path.join(PUBLIC_DIR, bg.replace(/^\/+/, ""));
+    return path.join(/* turbopackIgnore: true */ PUBLIC_DIR, bg.replace(/^\/+/, ""));
   }
   const name = path.basename(bg.src.split("?")[0]);
   const original = name.replace(/\.[0-9a-f]{6,}(\.[a-z0-9]+)$/i, "$1");
