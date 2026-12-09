@@ -909,6 +909,45 @@ export const denuQuestions = [
   },
 ];
 
+export const sedonaQuestions = [
+  {
+    id: 1,
+    question: "How long is the drive from Sky Harbor to Sedona?",
+    answer:
+      "About 116 miles, or roughly two hours in normal traffic. Your rate is flat each way, so traffic or a slow stretch on I-17 never changes the price.",
+  },
+  {
+    id: 1.1,
+    question: "How much is a transfer between Sky Harbor and Sedona?",
+    answer:
+      "One flat price per vehicle, each way: $715 for an Executive SUV (up to 7 passengers), $930 for a 13-passenger Sprinter, $985 for a 22-passenger mini-bus and $1,045 for a 28-passenger mini-bus. For bigger groups, the booking tool picks the lowest-cost mix of vehicles.",
+  },
+  {
+    id: 2,
+    question: "Which Sedona addresses does the flat rate cover?",
+    answer:
+      "Homes in Sedona and the Village of Oak Creek. Pick your address from the suggestions in the booking tool. Staying somewhere else in the Verde Valley? Call (480) 300-6003 for a quote.",
+  },
+  {
+    id: 3,
+    question: "What if my flight is early or late?",
+    answer:
+      "Add your flight number when you book and we'll track it, adjusting your pickup to your actual landing time at no charge. Add any meeting preferences in the special requests.",
+  },
+  {
+    id: 4,
+    question: "Can I book my ride back to the airport at the same time?",
+    answer:
+      "Yes. After your first ride, choose \"Add another ride to this trip\" and the return is set up from the same home. Both rides are sent together as one trip.",
+  },
+  {
+    id: 5,
+    question: "How far ahead should I book?",
+    answer:
+      "Online bookings need at least 36 hours' notice. Weekends and holidays in Sedona fill up, so booking a few weeks ahead is best. For anything sooner, call (480) 300-6003.",
+  },
+];
+
 export type Vehicle = {
   id: number;
   title: string;

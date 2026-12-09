@@ -227,7 +227,7 @@ export default function NewVehicleCategoryForm({
 
       <Field
         label='Website fleet page'
-        hint="The fleet page that shows this category's rates. Partner vehicles (We-Ko-Pa, Denū) are never shown on the website."
+        hint="The fleet page that shows this category's rates. Partner vehicles (We-Ko-Pa, Denū, Sedona) are never shown on the website."
       >
         <select
           name='fleetSlug'

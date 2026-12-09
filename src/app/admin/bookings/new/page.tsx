@@ -4,6 +4,7 @@ import AdminNewBookingWizard from "@/components/admin/AdminNewBookingWizard/Admi
 import { getCompanySettings } from "../../../../../actions/admin/companySettings";
 import { formatIsoDate } from "@/lib/timezone";
 import DirtyFormProvider from "@/components/shared/DirtyFormProvider/DirtyFormProvider";
+import { PARTNER_VEHICLE_NAMES } from "@/lib/booking/partnerVehicles";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ export default async function AdminNewBookingPage() {
     drivers,
     vehicleUnits,
     corporateAccountsRaw,
+    partnerVehicles,
   ] = await Promise.all([
     db.serviceType.findMany({
       where: { active: true },
@@ -157,6 +159,30 @@ export default async function AdminNewBookingPage() {
         },
       },
     }),
+
+    // Partners' own vehicles (often inactive so the public tools skip them),
+    // for "Partner" bookings.
+    db.vehicle.findMany({
+      where: { name: { in: PARTNER_VEHICLE_NAMES } },
+      orderBy: [{ sortOrder: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        capacity: true,
+        luggageCapacity: true,
+        imageUrl: true,
+        minHours: true,
+        baseFareCents: true,
+        perMileCents: true,
+        perMinuteCents: true,
+        perHourCents: true,
+        active: true,
+        sortOrder: true,
+        callForPricing: true,
+        callForPricingMessage: true,
+      },
+    }),
   ]);
 
   // ✅ Convert Decimal -> number BEFORE passing into Client Component
@@ -208,6 +234,7 @@ export default async function AdminNewBookingPage() {
           drivers={drivers as any}
           vehicleUnits={vehicleUnits as any}
           corporateAccounts={corporateAccounts}
+          partnerVehicles={partnerVehicles as any}
           companyTimezone={tz}
         />
       </section>

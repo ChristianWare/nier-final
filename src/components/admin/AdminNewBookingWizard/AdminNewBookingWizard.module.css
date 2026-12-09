@@ -293,3 +293,46 @@
     grid-gap: 4rem;
   }
 }
+
+/* Partner bookings: the chosen partner's flat rates */
+.partnerRates {
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 10px;
+  padding: 12px;
+  background: white;
+}
+
+.partnerRatesHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.partnerRateList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.4rem;
+}
+
+.partnerRateList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.partnerRateList li:last-child {
+  border-bottom: none;
+}
+
+.partnerRateCap {
+  opacity: 0.6;
+}

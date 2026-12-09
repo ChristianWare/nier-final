@@ -124,6 +124,10 @@ export default async function AirportPage({
       ? [
           { label: "We-Ko-Pa Golf Club transfers", href: "/wekopa" },
           { label: "Denū Hotel & Spa airport transfers", href: "/denu-hotel" },
+          {
+            label: "Sedona Epic Stays airport transfers",
+            href: "/sedona-epic-stays",
+          },
         ]
       : []),
     ...(AIRPORT_NEARBY_CITIES[airport.slug] ?? [])

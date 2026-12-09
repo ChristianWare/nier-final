@@ -16,6 +16,7 @@ import {
   isTooSoonForOnlineBooking,
 } from "@/lib/booking/rules";
 import {
+  pricingStrategyFor,
   vehicleAllowedForTool,
   type PartnerTool,
 } from "@/lib/booking/partnerVehicles";
@@ -194,7 +195,8 @@ export async function createBookingRequest(input: CreateBookingRequestInput) {
 
   // Calculate quote WITH stop count AND fees
   const quote = calcQuoteCents({
-    pricingStrategy: service.pricingStrategy,
+    // Partner vehicles are priced at their flat rate.
+    pricingStrategy: pricingStrategyFor(vehicle?.name, service.pricingStrategy),
 
     distanceMiles,
     durationMinutes,

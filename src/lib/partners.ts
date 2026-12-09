@@ -7,6 +7,7 @@
 import type { StaticImageData } from "next/image";
 import WekopaImg from "../../public/images/other/Wekopa.jpg";
 import DenuImg from "../../public/images/other/Denu.jpeg";
+import SedonaImg from "../../public/images/areas/sedona.jpg";
 
 export type Partner = {
   name: string;
@@ -43,5 +44,16 @@ export const partners: readonly Partner[] = [
       "Guest transfers between Denū at 1 E Adams St and Sky Harbor or Mesa Gateway, gratuity included, plus local runs to Old Town Scottsdale and State Farm Stadium.",
     image: DenuImg,
     imageAlt: "Denū Hotel & Spa in downtown Phoenix",
+  },
+  {
+    name: "Sedona Epic Stays",
+    href: "/sedona-epic-stays",
+    navCopy: "Sky Harbor ↔ Sedona transfers",
+    kind: "Vacation rentals",
+    location: "Sedona",
+    blurb:
+      "Flat-rate transfers between Sky Harbor and your Sedona home, each way: $715 for an Executive SUV, $930 for a 13-passenger Sprinter, and $985 or $1,045 for a 22- or 28-passenger mini-bus.",
+    image: SedonaImg,
+    imageAlt: "Red rock buttes above homes in Sedona",
   },
 ];

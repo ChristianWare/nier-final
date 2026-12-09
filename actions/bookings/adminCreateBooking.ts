@@ -8,6 +8,13 @@ import { BookingStatus, ServicePricingStrategy } from "@prisma/client";
 import { sendAdminNotificationsForBookingEvent } from "@/lib/notifications/queue";
 import { getCompanySettings } from "../../actions/admin/companySettings";
 import { formatIsoDate } from "@/lib/timezone";
+import {
+  isPartnerTool,
+  partnerToolInfo,
+  pricingStrategyFor,
+  vehicleAllowedForTool,
+  type PartnerTool,
+} from "@/lib/booking/partnerVehicles";
 
 // ✅ Allowed statuses for admin-created bookings
 const ADMIN_CREATE_STATUSES = [
@@ -68,8 +75,11 @@ type AdminCreateBookingInput = {
   // Optional incoming status
   status?: AdminCreateBookingStatus;
 
-  customerKind: "account" | "guest" | "corporate";
+  customerKind: "account" | "guest" | "corporate" | "partner";
   customerUserId?: string | null;
+
+  /** For "partner": whose guest this is. Their vehicles and flat rates. */
+  partnerTool?: PartnerTool | null;
 
   // For "account", we override this with the user's email for safety
   customerEmail: string;
@@ -142,8 +152,22 @@ export async function adminCreateBooking(input: AdminCreateBookingInput) {
     ? await db.vehicle.findUnique({ where: { id: input.vehicleId } })
     : null;
 
-  if (input.vehicleId && (!vehicle || !vehicle.active)) {
-    return { error: "Vehicle not available" as const };
+  // A partner's booking uses that partner's vehicles (often inactive so the
+  // public tools never list them); any other booking needs an active vehicle
+  // that isn't a partner's.
+  const partnerTool =
+    input.customerKind === "partner" && isPartnerTool(input.partnerTool)
+      ? input.partnerTool
+      : null;
+  if (input.customerKind === "partner" && !partnerTool) {
+    return { error: "Please choose a partner." as const };
+  }
+  if (input.vehicleId && !vehicleAllowedForTool(vehicle, partnerTool)) {
+    return {
+      error: partnerTool
+        ? ("Choose one of this partner's vehicles." as const)
+        : ("Vehicle not available" as const),
+    };
   }
 
   // --- status (runtime guard + default) ---
@@ -196,7 +220,7 @@ export async function adminCreateBooking(input: AdminCreateBookingInput) {
     // Email is optional, captured for reference only.
     email = email || "";
   } else {
-    // Guest
+    // Guest, or a partner's guest
     email = (input.customerEmail ?? "").trim().toLowerCase();
     if (!email || !isValidEmail(email))
       return { error: "Enter a valid customer email." as const };
@@ -282,7 +306,8 @@ export async function adminCreateBooking(input: AdminCreateBookingInput) {
 
   // --- quote ---
   const quote = calcQuoteCents({
-    pricingStrategy: service.pricingStrategy,
+    // Partner vehicles are priced at their flat rate.
+    pricingStrategy: pricingStrategyFor(vehicle?.name, service.pricingStrategy),
     distanceMiles,
     durationMinutes,
     hoursRequested,
@@ -362,7 +387,12 @@ export async function adminCreateBooking(input: AdminCreateBookingInput) {
       hoursBilled: quote.billedHours ?? null,
 
       specialRequests: input.specialRequests ?? null,
-      eventType: input.eventType?.trim() || null,
+      // A partner's bookings are labelled with the partner, like the ones
+      // made on the partner's own page.
+      eventType:
+        input.eventType?.trim() ||
+        partnerToolInfo(partnerTool)?.eventType ||
+        null,
 
       // Flight info
       flightAirline: input.flightAirline?.trim() || null,

@@ -20,6 +20,7 @@ import {
   isTooSoonForOnlineBooking,
 } from "@/lib/booking/rules";
 import {
+  pricingStrategyFor,
   vehicleAllowedForTool,
   type PartnerTool,
 } from "@/lib/booking/partnerVehicles";
@@ -220,7 +221,8 @@ export async function createTripGroupBooking(input: CreateTripGroupInput) {
     }));
 
     const quote = calcQuoteCents({
-      pricingStrategy: service.pricingStrategy,
+      // Partner vehicles are priced at their flat rate.
+    pricingStrategy: pricingStrategyFor(vehicle?.name, service.pricingStrategy),
       distanceMiles,
       durationMinutes,
       hoursRequested,

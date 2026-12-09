@@ -37,7 +37,8 @@ const LAST_MOD: Partial<Record<string, string>> = {
   "/routes/phoenix-to-sedona": "2026-10-11",
   "/routes/flagstaff-to-phoenix": "2026-10-11",
   "/routes/phoenix-to-grand-canyon": "2026-10-11",
-  "/partners": "2026-10-11",
+  "/partners": "2026-12-09",
+  "/sedona-epic-stays": "2026-12-09",
   ...Object.fromEntries(
     [
       "paradise-valley",
@@ -78,6 +79,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/locations",
     "/wekopa",
     "/denu-hotel",
+    "/sedona-epic-stays",
     "/partners",
     "/charter-bus-rental-phoenix",
     "/charter-bus-rental-scottsdale",

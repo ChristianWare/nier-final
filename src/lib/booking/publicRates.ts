@@ -6,7 +6,7 @@
 // advertise a different price than the booking tool quotes.
 //
 // A vehicle category shows up here once its "Website fleet page" is set in
-// Admin → Vehicle Categories. Partner vehicles (We-Ko-Pa, Denū) are never
+// Admin → Vehicle Categories. Partner vehicles (We-Ko-Pa, Denū, Sedona) are never
 // included: this reads PUBLIC_VEHICLE_WHERE, same as the public booking tool.
 
 import "server-only";

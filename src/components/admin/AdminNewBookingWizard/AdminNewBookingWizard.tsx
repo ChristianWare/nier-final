@@ -65,6 +65,13 @@ import Link from "next/link";
 import FlightTracker from "@/components/shared/FlightTracker/FlightTracker";
 import BookingWizardChecklist from "@/components/BookingPage/BookingWizardChecklist/BookingWizardChecklist";
 import { localToUtcIso } from "@/lib/timezone";
+import {
+  PARTNER_TOOLS,
+  partnerToolForVehicleName,
+  partnerToolInfo,
+  pricingStrategyFor,
+  type PartnerTool,
+} from "@/lib/booking/partnerVehicles";
 import { useDirtyForm } from "@/components/shared/DirtyFormProvider/DirtyFormProvider";
 import Button from "@/components/shared/Button/Button";
 import AdminChargeCardOnFileButton from "@/components/admin/AdminChargeCardOnFileButton/AdminChargeCardOnFileButton";
@@ -283,7 +290,11 @@ function estimateTotalCents(args: {
   } = args;
 
   const q = calcQuoteCents({
-    pricingStrategy: service.pricingStrategy as any,
+    // Partner vehicles are priced at their flat rate.
+    pricingStrategy: pricingStrategyFor(
+      vehicle?.name,
+      service.pricingStrategy,
+    ) as any,
 
     distanceMiles,
     durationMinutes,
@@ -368,10 +379,13 @@ export default function AdminNewBookingWizard({
   drivers,
   vehicleUnits,
   corporateAccounts = [],
+  partnerVehicles = [],
   companyTimezone,
 }: {
   serviceTypes: ServiceTypeDTO[];
   vehicles: VehicleDTO[];
+  /** Every partner's vehicles (We-Ko-Pa, Denū, Sedona), active or not. */
+  partnerVehicles?: VehicleDTO[];
   blackoutsByYmd: Record<string, boolean>;
   drivers: DriverLite[];
   vehicleUnits: VehicleUnitLite[];
@@ -391,8 +405,15 @@ export default function AdminNewBookingWizard({
   const [bookingDataLoading, setBookingDataLoading] = useState(false);
 
   const [customerKind, setCustomerKind] = useState<
-    "account" | "guest" | "corporate"
+    "account" | "guest" | "corporate" | "partner"
   >("account");
+  // For a partner's guest: which partner. Their vehicles and flat rates are
+  // the ones offered on the Vehicle step.
+  const [partnerTool, setPartnerTool] = useState<PartnerTool | "">("");
+  const isPartnerBooking = customerKind === "partner";
+  const selectedPartner = isPartnerBooking ? partnerToolInfo(partnerTool || null) : null;
+  // Guests and partners' guests both give a name, email and phone.
+  const takesGuestDetails = customerKind === "guest" || isPartnerBooking;
 
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerName, setCustomerName] = useState("");
@@ -472,7 +493,8 @@ export default function AdminNewBookingWizard({
     customerEmail.trim() ||
     customerPhone.trim() ||
     selectedUser ||
-    corporateAccountId,
+    corporateAccountId ||
+    partnerTool,
   );
   // Protected until the admin clicks Finish (or opens the booking): once the
   // booking is created, leaving early still skips the setup steps.
@@ -492,10 +514,29 @@ export default function AdminNewBookingWizard({
     return serviceTypes.find((s) => s.id === serviceTypeId) ?? null;
   }, [serviceTypes, serviceTypeId]);
 
+  // The Vehicle step's choices: a partner's own vehicles for a partner
+  // booking, otherwise the regular fleet (never a partner's).
+  const vehicleOptions = useMemo(() => {
+    if (isPartnerBooking) {
+      if (!partnerTool) return [];
+      return partnerVehicles.filter(
+        (v) => partnerToolForVehicleName(v.name) === partnerTool,
+      );
+    }
+    return vehicles.filter((v) => !partnerToolForVehicleName(v.name));
+  }, [isPartnerBooking, partnerTool, partnerVehicles, vehicles]);
+
   const selectedVehicle = useMemo(
-    () => vehicles.find((v) => v.id === vehicleId) ?? null,
-    [vehicles, vehicleId],
+    () => vehicleOptions.find((v) => v.id === vehicleId) ?? null,
+    [vehicleOptions, vehicleId],
   );
+
+  // A vehicle picked for another customer type or partner doesn't carry over.
+  useEffect(() => {
+    if (vehicleId && !vehicleOptions.some((v) => v.id === vehicleId)) {
+      setVehicleId("");
+    }
+  }, [vehicleId, vehicleOptions]);
 
   const serviceAirports = selectedService?.airports ?? [];
   const usesPickupAirport = selectedService?.airportLeg === "PICKUP";
@@ -570,7 +611,8 @@ export default function AdminNewBookingWizard({
   // customerKind switching behavior
   // customerKind switching behavior
   useEffect(() => {
-    if (customerKind === "guest") {
+    if (customerKind !== "partner") setPartnerTool("");
+    if (customerKind === "guest" || customerKind === "partner") {
       setSelectedUser(null);
       setUserQuery("");
       setUserResults([]);
@@ -616,7 +658,7 @@ export default function AdminNewBookingWizard({
   // A past guest was picked while another customer type was showing.
   useEffect(() => {
     const p = pendingGuestFill.current;
-    if (!p || customerKind !== "guest") return;
+    if (!p || (customerKind !== "guest" && customerKind !== "partner")) return;
     pendingGuestFill.current = null;
     setCustomerName(p.name ?? "");
     setCustomerEmail(p.email ?? "");
@@ -730,7 +772,11 @@ export default function AdminNewBookingWizard({
     const stopCount = route?.stops?.length ?? 0;
 
     return calcQuoteCents({
-      pricingStrategy: selectedService.pricingStrategy as any,
+      // Partner vehicles are priced at their flat rate.
+      pricingStrategy: pricingStrategyFor(
+        selectedVehicle?.name,
+        selectedService.pricingStrategy,
+      ) as any,
       distanceMiles,
       durationMinutes,
       hoursRequested:
@@ -816,7 +862,7 @@ export default function AdminNewBookingWizard({
       });
       return;
     }
-    if (customerKind === "guest") {
+    if (customerKind === "guest" || customerKind === "partner") {
       setCustomerName(p.name ?? "");
       setCustomerEmail(p.email ?? "");
       setCustomerPhone(formatPhone(p.phone ?? ""));
@@ -870,6 +916,8 @@ export default function AdminNewBookingWizard({
       corporateAccount: false,
       corporatePassenger: false,
 
+      partner: false,
+
       service: false,
       dateTime: false,
 
@@ -894,6 +942,7 @@ export default function AdminNewBookingWizard({
       if (newPassengerMode && !newPassengerName.trim())
         e.corporatePassenger = true;
     } else {
+      if (customerKind === "partner" && !partnerTool) e.partner = true;
       const email = customerEmail.trim().toLowerCase();
       if (!email || !isValidEmail(email)) e.guestEmail = true;
       if (!customerName.trim()) e.guestName = true;
@@ -947,6 +996,7 @@ export default function AdminNewBookingWizard({
     corporatePassengerId,
     newPassengerMode,
     newPassengerName,
+    partnerTool,
     selectedService,
     pickupAtDate,
     pickupAtTime,
@@ -1077,6 +1127,12 @@ export default function AdminNewBookingWizard({
           (p) => p.id === corporatePassengerId,
         )?.email ?? "";
     } else {
+      if (customerKind === "partner" && !partnerTool) {
+        setAttemptTripNext(true);
+        toast.error("Please choose a partner.");
+        setStep(1);
+        return null;
+      }
       email = customerEmail.trim().toLowerCase();
       if (
         !email ||
@@ -1184,8 +1240,9 @@ export default function AdminNewBookingWizard({
           customerKind,
           customerUserId,
           customerEmail: email,
-          customerName: customerKind === "guest" ? customerName.trim() : null,
-          customerPhone: customerKind === "guest" ? customerPhone.trim() : null,
+          customerName: takesGuestDetails ? customerName.trim() : null,
+          customerPhone: takesGuestDetails ? customerPhone.trim() : null,
+          partnerTool: isPartnerBooking && partnerTool ? partnerTool : null,
           corporateAccountId:
             customerKind === "corporate" ? corporateAccountId : null,
           corporatePassengerId:
@@ -1293,8 +1350,9 @@ export default function AdminNewBookingWizard({
         customerKind,
         customerUserId,
         customerEmail: email,
-        customerName: customerKind === "guest" ? customerName.trim() : null,
-        customerPhone: customerKind === "guest" ? customerPhone.trim() : null,
+        customerName: takesGuestDetails ? customerName.trim() : null,
+        customerPhone: takesGuestDetails ? customerPhone.trim() : null,
+        partnerTool: isPartnerBooking && partnerTool ? partnerTool : null,
 
         // Corporate fields
         corporateAccountId:
@@ -1614,7 +1672,10 @@ export default function AdminNewBookingWizard({
             corporateAccountId && (corporatePassengerId || newPassengerMode),
           )
         : Boolean(
-            customerName.trim() && customerEmail.trim() && customerPhone.trim(),
+            (customerKind !== "partner" || partnerTool) &&
+              customerName.trim() &&
+              customerEmail.trim() &&
+              customerPhone.trim(),
           );
 
   const contactLabel = useMemo(() => {
@@ -1631,9 +1692,15 @@ export default function AdminNewBookingWizard({
         ? `${selectedCorporateAccount.name} · ${passengerName}`
         : selectedCorporateAccount.name;
     }
+    if (customerKind === "partner" && selectedPartner) {
+      return customerName.trim()
+        ? `${selectedPartner.name} · ${customerName.trim()}`
+        : selectedPartner.name;
+    }
     return customerName.trim() || null;
   }, [
     customerKind,
+    selectedPartner,
     selectedUser,
     customerName,
     selectedCorporateAccount,
@@ -1894,6 +1961,7 @@ export default function AdminNewBookingWizard({
                     {corporateAccounts.length > 0 && (
                       <option value='corporate'>Corporate account</option>
                     )}
+                    <option value='partner'>Partner</option>
                   </select>
                   {pickedCustomer?.userId &&
                   customerKind === "account" &&
@@ -2298,6 +2366,86 @@ export default function AdminNewBookingWizard({
                         </div>
                       ) : (
                         <>
+                          {customerKind === "partner" ? (
+                            <div style={{ display: "grid", gap: 20 }}>
+                              <div style={{ display: "grid", gap: 8 }}>
+                                <label
+                                  className={cx(
+                                    "cardTitle h5",
+                                    tripErrors.partner && "redBorder",
+                                  )}
+                                >
+                                  Partner
+                                </label>
+                                <select
+                                  value={partnerTool}
+                                  onChange={(e) => {
+                                    resetCreatedBooking();
+                                    setPartnerTool(
+                                      e.target.value as PartnerTool | "",
+                                    );
+                                  }}
+                                  className='selectBorder emptySmall'
+                                  aria-label='Partner'
+                                >
+                                  <option value=''>Select a partner...</option>
+                                  {PARTNER_TOOLS.map((p) => (
+                                    <option key={p.tool} value={p.tool}>
+                                      {p.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              {selectedPartner && (
+                                <div className={styles.partnerRates}>
+                                  <div className={styles.partnerRatesHead}>
+                                    <span className='emptyTitle'>
+                                      {selectedPartner.name} rates
+                                    </span>
+                                    <span className='badge badge_good'>
+                                      Flat rate
+                                    </span>
+                                  </div>
+                                  {vehicleOptions.length > 0 ? (
+                                    <ul className={styles.partnerRateList}>
+                                      {vehicleOptions.map((v) => (
+                                        <li key={v.id}>
+                                          <span>
+                                            {v.name}
+                                            <span
+                                              className={styles.partnerRateCap}
+                                            >
+                                              {" "}
+                                              · up to {v.capacity}
+                                            </span>
+                                          </span>
+                                          <strong>
+                                            ${centsToUsd(v.baseFareCents)}
+                                          </strong>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  ) : (
+                                    <p className='miniNote'>
+                                      None of {selectedPartner.name}&apos;s
+                                      vehicles are set up yet. Add them in
+                                      Vehicle categories.
+                                    </p>
+                                  )}
+                                  <p className='miniNote'>
+                                    You&apos;ll pick one of these on the
+                                    Vehicle step. The service&apos;s own
+                                    fees, if it has any, are added on top.
+                                  </p>
+                                </div>
+                              )}
+
+                              <div className='cardTitle h5'>
+                                Guest details
+                              </div>
+                            </div>
+                          ) : null}
                           <Grid2>
                             <div style={{ display: "grid", gap: 8 }}>
                               <label
@@ -2917,7 +3065,9 @@ export default function AdminNewBookingWizard({
               >
                 <h2 className='underline'>Choose a vehicle</h2>
                 <p className='subheading'>
-                  Choose a vehicle category, then create the booking.
+                  {selectedPartner
+                    ? `${selectedPartner.name}'s vehicles, at their flat rates. Choose one, then create the booking.`
+                    : "Choose a vehicle category, then create the booking."}
                 </p>
 
                 <label
@@ -2930,13 +3080,23 @@ export default function AdminNewBookingWizard({
                 </label>
 
                 <div style={{ display: "grid", gap: 10 }}>
-                  {vehicles.map((v) => {
+                  {isPartnerBooking && vehicleOptions.length === 0 ? (
+                    <p className='miniNote'>
+                      {selectedPartner
+                        ? `None of ${selectedPartner.name}'s vehicles are set up yet. Add them in Vehicle categories.`
+                        : "Choose a partner on the Trip step first."}
+                    </p>
+                  ) : null}
+                  {vehicleOptions.map((v) => {
                     const isSelected = v.id === vehicleId;
 
                     const rowQuote = selectedService
                       ? calcQuoteCents({
-                          pricingStrategy:
-                            selectedService.pricingStrategy as any,
+                          // Partner vehicles are priced at their flat rate.
+                          pricingStrategy: pricingStrategyFor(
+                            v.name,
+                            selectedService.pricingStrategy,
+                          ) as any,
                           distanceMiles,
                           durationMinutes,
                           hoursRequested:

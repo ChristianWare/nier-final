@@ -456,7 +456,7 @@ export default function EditVehicleCategoryForm({
         <div className='miniNote' style={{ marginTop: -2 }}>
           The fleet page that shows this category&apos;s rates. The page reads
           the prices above, so a rate change here updates the website too.
-          Partner vehicles (We-Ko-Pa, Denū) are never shown on the website.
+          Partner vehicles (We-Ko-Pa, Denū, Sedona) are never shown on the website.
         </div>
       </div>
 

@@ -11,6 +11,13 @@ import { BookingStatus, ServicePricingStrategy } from "@prisma/client";
 import { sendAdminNotificationsForBookingEvent } from "@/lib/notifications/queue";
 import { getCompanySettings } from "../../actions/admin/companySettings";
 import { formatIsoDate } from "@/lib/timezone";
+import {
+  isPartnerTool,
+  partnerToolInfo,
+  pricingStrategyFor,
+  vehicleAllowedForTool,
+  type PartnerTool,
+} from "@/lib/booking/partnerVehicles";
 
 // ✅ Allowed statuses for admin-created bookings (same as adminCreateBooking)
 const ADMIN_CREATE_STATUSES = [
@@ -70,9 +77,12 @@ type AdminCreateTripGroupInput = {
 
   status?: AdminCreateBookingStatus;
 
-  customerKind: "account" | "guest" | "corporate";
+  customerKind: "account" | "guest" | "corporate" | "partner";
   customerUserId?: string | null;
   customerEmail: string;
+
+  /** For "partner": whose guest this is. Their vehicles and flat rates. */
+  partnerTool?: PartnerTool | null;
   customerName?: string | null;
   customerPhone?: string | null;
 
@@ -123,6 +133,16 @@ export async function adminCreateTripGroupBooking(
   }
   const status: AdminCreateBookingStatus = input.status ?? "PENDING_REVIEW";
 
+  // ─── Partner (same as adminCreateBooking) ───
+  const partnerTool =
+    input.customerKind === "partner" && isPartnerTool(input.partnerTool)
+      ? input.partnerTool
+      : null;
+  if (input.customerKind === "partner" && !partnerTool) {
+    return { error: "Please choose a partner." as const };
+  }
+  const partnerEventType = partnerToolInfo(partnerTool)?.eventType ?? null;
+
   // ─── Customer resolution (same logic as adminCreateBooking) ───
   let userId: string | null = null;
   let guestName: string | null = null;
@@ -149,7 +169,7 @@ export async function adminCreateTripGroupBooking(
   } else if (input.customerKind === "corporate") {
     email = email || "";
   } else {
-    // Guest
+    // Guest, or a partner's guest
     email = (input.customerEmail ?? "").trim().toLowerCase();
     if (!email || !isValidEmail(email))
       return { error: "Enter a valid customer email." as const };
@@ -283,8 +303,12 @@ export async function adminCreateTripGroupBooking(
       ? await db.vehicle.findUnique({ where: { id: leg.vehicleId } })
       : null;
 
-    if (leg.vehicleId && (!vehicle || !vehicle.active)) {
-      return { error: `${legLabel}: Vehicle not available.` };
+    if (leg.vehicleId && !vehicleAllowedForTool(vehicle, partnerTool)) {
+      return {
+        error: partnerTool
+          ? `${legLabel}: Choose one of this partner's vehicles.`
+          : `${legLabel}: Vehicle not available.`,
+      };
     }
 
     // Distance guard for point-to-point
@@ -314,7 +338,8 @@ export async function adminCreateTripGroupBooking(
 
     // Quote
     const quote = calcQuoteCents({
-      pricingStrategy: service.pricingStrategy,
+      // Partner vehicles are priced at their flat rate.
+    pricingStrategy: pricingStrategyFor(vehicle?.name, service.pricingStrategy),
       distanceMiles,
       durationMinutes,
       hoursRequested,
@@ -409,7 +434,7 @@ export async function adminCreateTripGroupBooking(
           userId: userId ?? undefined,
           tripGroupId: tripGroup.id,
 
-          eventType: d.leg.eventType?.trim() || null,
+          eventType: d.leg.eventType?.trim() || partnerEventType,
 
           guestName: userId ? undefined : (guestName ?? undefined),
           guestEmail: userId ? undefined : (guestEmail ?? undefined),

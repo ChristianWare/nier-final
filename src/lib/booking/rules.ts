@@ -1,7 +1,7 @@
 // src/lib/booking/rules.ts
 //
 // The booking rules, in ONE place. Every booking form (main booking page,
-// homepage widget, We-Ko-Pa, Denū, corporate) and the server actions that
+// homepage widget, We-Ko-Pa, Denū, Sedona, corporate) and the server actions that
 // save bookings read these values, so a rule can't drift between forms again
 // (the main page once allowed 1-hour charters while the homepage required 2).
 //

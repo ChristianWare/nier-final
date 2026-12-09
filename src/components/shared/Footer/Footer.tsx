@@ -239,7 +239,8 @@ const data: Section[] = [
     options: [
       { id: 7.1, option: "We-Ko-Pa Golf Club", href: "/wekopa" },
       { id: 7.2, option: "Denū Hotel & Spa", href: "/denu-hotel" },
-      { id: 7.3, option: "Become a partner →", href: "/partners" },
+      { id: 7.3, option: "Sedona Epic Stays", href: "/sedona-epic-stays" },
+      { id: 7.4, option: "Become a partner →", href: "/partners" },
     ],
   },
 ];
