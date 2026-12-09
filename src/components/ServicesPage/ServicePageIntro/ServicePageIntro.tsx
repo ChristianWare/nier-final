@@ -12,6 +12,8 @@ interface ServicePageIntroProps {
     authorName: string;
   };
   label?: string;
+  /** A short paragraph under the h1, e.g. about a partner. */
+  description?: React.ReactNode;
   heroImage: StaticImageData | string;
   /** Renders a custom element (e.g. WekoPaBookingTrigger) directly under the h1 */
   button?: React.ReactNode;
@@ -25,6 +27,7 @@ export default function ServicePageIntro({
   stat,
   heroImage,
   label = "",
+  description,
   button,
   btnText,
   btnLink,
@@ -37,6 +40,9 @@ export default function ServicePageIntro({
             <div className={styles.left}>
               <SectionHeading text={label} dot />
               <h1 className={styles.heading}>{heading}</h1>
+              {description ? (
+                <p className={styles.description}>{description}</p>
+              ) : null}
               {button ? (
                 <div className={styles.btn}>{button}</div>
               ) : btnText && btnLink ? (

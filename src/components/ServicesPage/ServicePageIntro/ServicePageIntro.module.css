@@ -21,6 +21,13 @@
   text-transform: capitalize;
 }
 
+.description {
+  color: var(--paragraph);
+  max-width: 700px;
+  line-height: 1.6;
+  font-size: 1.8rem;
+}
+
 .btn {
   margin-bottom: 8rem;
 }

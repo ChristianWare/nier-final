@@ -59,6 +59,15 @@ export default function SedonaEpicStaysPage() {
       <ServicePageIntro
         heading='Sedona Epic Stays ↔ Sky Harbor'
         label='Airport transfers'
+        description={
+          <>
+            Sedona Epic Stays rents Sedona vacation homes that sleep 10 to 28
+            guests, with red rock views, heated pools and hot tubs, and its
+            guest concierge introduces you to trusted local partners. We&apos;re
+            the one for private transfers between Phoenix Sky Harbor and your
+            home, in SUVs, Sprinters and mini-buses.
+          </>
+        }
         stat={{
           quote:
             "Have used this service multiple times. The drivers are great. Always very professional and prompt. You can tell they care about safety and a great customer experience, would definitely recommend it.",

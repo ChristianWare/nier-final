@@ -60,6 +60,15 @@ export default function WekoPaPage() {
       <ServicePageIntro
         heading='We-Ko-Pa ↔ Airport'
         label='Airport transfers'
+        description={
+          <>
+            We-Ko-Pa Golf Club sits on the Fort McDowell Yavapai Nation just east
+            of Scottsdale, with two championship desert courses, Cholla and the
+            Coore &amp; Crenshaw-designed Saguaro, and no homes along the
+            fairways. We get you there from Phoenix Sky Harbor or Mesa Gateway,
+            and back again, at one flat rate.
+          </>
+        }
         stat={{
           quote:
             "Have used this service multiple times. The drivers are great. Always very professional and prompt. You can tell they care about safety and a great customer experience, would definitely recommend it.",

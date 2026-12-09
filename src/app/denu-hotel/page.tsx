@@ -61,6 +61,15 @@ export default function DenuHotelPage() {
       <ServicePageIntro
         heading='Denū Hotel & Spa ↔ Airport'
         label='Airport transfers'
+        description={
+          <>
+            Denū Hotel &amp; Spa is downtown Phoenix&apos;s new 17-story hotel at
+            Central Avenue and Adams Street, steps from the Phoenix Convention
+            Center, with the Solstone Holistic Spa, Sartén Kitchen &amp; Bar and
+            the Nidos rooftop bar. We run flat-rate transfers between the
+            hotel&apos;s front door and Phoenix Sky Harbor or Mesa Gateway.
+          </>
+        }
         stat={{
           quote:
             "Have used this service multiple times. The drivers are great. Always very professional and prompt. You can tell they care about safety and a great customer experience, would definitely recommend it.",
