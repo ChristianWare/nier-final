@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   title:
     "Sedona Epic Stays Airport Transfers | Sky Harbor to Sedona | Nier Transportation",
   description:
-    "Flat-rate private transfers between Phoenix Sky Harbor Airport and your Sedona Epic Stays home. Executive SUVs from $715 each way, plus 13-passenger Sprinters and 22- and 28-passenger mini-buses for groups.",
+    "Flat-rate private transfers between Phoenix Sky Harbor Airport and your Sedona Epic Stays home. Executive SUVs from $450 each way, plus 13-passenger Sprinters and 22- and 28-passenger mini-buses for groups.",
   alternates: {
     canonical: `${SITE_URL}/sedona-epic-stays`,
   },

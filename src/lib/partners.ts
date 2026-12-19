@@ -52,7 +52,7 @@ export const partners: readonly Partner[] = [
     kind: "Vacation rentals",
     location: "Sedona",
     blurb:
-      "Flat-rate transfers between Sky Harbor and your Sedona home, each way: $715 for an Executive SUV, $930 for a 13-passenger Sprinter, and $985 or $1,045 for a 22- or 28-passenger mini-bus.",
+      "Flat-rate transfers between Sky Harbor and your Sedona home, each way: $450 for an Executive SUV, $595 for a 13-passenger Sprinter, and $985 or $1,045 for a 22- or 28-passenger mini-bus.",
     image: SedonaImg,
     imageAlt: "Red rock buttes above homes in Sedona",
   },

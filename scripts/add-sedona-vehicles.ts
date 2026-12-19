@@ -4,8 +4,8 @@
 // admin bookings for that partner, with the flat rates from Barry
 // (Phoenix Sky Harbor ↔ Sedona, each way):
 //
-//   Sedona SUV           7 passengers    $715
-//   Sedona Sprinter      13 passengers   $930
+//   Sedona SUV           7 passengers    $450
+//   Sedona Sprinter      13 passengers   $595
 //   Sedona Mini-Bus 22   22 passengers   $985
 //   Sedona Mini-Bus 28   28 passengers   $1,045
 //
@@ -28,7 +28,7 @@ const VEHICLES = [
     description: "Executive SUV · Sky Harbor ↔ Sedona flat rate",
     capacity: 7,
     luggageCapacity: 6,
-    baseFareCents: 71500,
+    baseFareCents: 45000,
     sortOrder: 900,
   },
   {
@@ -36,7 +36,7 @@ const VEHICLES = [
     description: "13-passenger Sprinter · Sky Harbor ↔ Sedona flat rate",
     capacity: 13,
     luggageCapacity: 12,
-    baseFareCents: 93000,
+    baseFareCents: 59500,
     sortOrder: 901,
   },
   {

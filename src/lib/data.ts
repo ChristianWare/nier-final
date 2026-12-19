@@ -920,7 +920,7 @@ export const sedonaQuestions = [
     id: 1.1,
     question: "How much is a transfer between Sky Harbor and Sedona?",
     answer:
-      "One flat price per vehicle, each way: $715 for an Executive SUV (up to 7 passengers), $930 for a 13-passenger Sprinter, $985 for a 22-passenger mini-bus and $1,045 for a 28-passenger mini-bus. For bigger groups, the booking tool picks the lowest-cost mix of vehicles.",
+      "One flat price per vehicle, each way: $450 for an Executive SUV (up to 7 passengers), $595 for a 13-passenger Sprinter, $985 for a 22-passenger mini-bus and $1,045 for a 28-passenger mini-bus. For bigger groups, the booking tool picks the lowest-cost mix of vehicles.",
   },
   {
     id: 2,
