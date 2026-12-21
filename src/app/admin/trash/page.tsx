@@ -8,6 +8,7 @@ import { TRASH_RETENTION_DAYS } from "@/lib/booking/trashRetention";
 import { TRASH_KINDS, isTrashKind, type TrashKind } from "@/lib/trash/kinds";
 import TrashList, { type TrashRow } from "./TrashList";
 import TrashTypeFilter from "./TrashTypeFilter";
+import TrashSearch from "./TrashSearch";
 import styles from "./TrashPage.module.css";
 
 export const runtime = "nodejs";
@@ -26,13 +27,40 @@ export default async function AdminTrashPage({
   const sp = await searchParams;
   const type: TrashKind | "all" =
     sp.type && isTrashKind(sp.type) ? sp.type : "all";
+  const q = (sp.q ?? "").trim().slice(0, 100);
+
+  // Search: bookings by customer, email, phone, address, booking number;
+  // everything else by its name and details (email, code, company...).
+  const has = { contains: q, mode: "insensitive" as const };
+  const bookingWhere = {
+    deletedAt: { not: null },
+    ...(q
+      ? {
+          OR: [
+            { guestName: has },
+            { guestEmail: has },
+            { guestPhone: has },
+            { pickupAddress: has },
+            { dropoffAddress: has },
+            { id: { startsWith: q.toLowerCase() } },
+            { user: { name: has } },
+            { user: { email: has } },
+          ],
+        }
+      : {}),
+  };
+  const itemSearch = q ? { OR: [{ label: has }, { detail: has }] } : {};
   const { timezone } = await getCompanySettings();
   const now = Date.now();
 
   // Counts for the filter.
   const [bookingCount, itemGroups] = await Promise.all([
-    db.booking.count({ where: { deletedAt: { not: null } } }),
-    db.trashItem.groupBy({ by: ["kind"], _count: { _all: true } }),
+    db.booking.count({ where: bookingWhere }),
+    db.trashItem.groupBy({
+      by: ["kind"],
+      where: itemSearch,
+      _count: { _all: true },
+    }),
   ]);
   const counts: Record<string, number> = { booking: bookingCount };
   for (const g of itemGroups) counts[g.kind] = g._count._all;
@@ -50,7 +78,7 @@ export default async function AdminTrashPage({
   const [bookings, items] = await Promise.all([
     type === "all" || type === "booking"
       ? db.booking.findMany({
-          where: { deletedAt: { not: null } },
+          where: bookingWhere,
           orderBy: { deletedAt: "desc" },
           take: upTo,
           select: {
@@ -71,7 +99,7 @@ export default async function AdminTrashPage({
     type === "booking"
       ? Promise.resolve([])
       : db.trashItem.findMany({
-          where: type === "all" ? {} : { kind: type },
+          where: type === "all" ? itemSearch : { ...itemSearch, kind: type },
           orderBy: { deletedAt: "desc" },
           take: upTo,
           select: {
@@ -174,10 +202,11 @@ export default async function AdminTrashPage({
   ];
 
   const pageHref = (n: number) => {
-    const q = new URLSearchParams();
-    if (type !== "all") q.set("type", type);
-    if (n > 1) q.set("page", String(n));
-    const qs = q.toString();
+    const usp = new URLSearchParams();
+    if (type !== "all") usp.set("type", type);
+    if (q) usp.set("q", q);
+    if (n > 1) usp.set("page", String(n));
+    const qs = usp.toString();
     return `/admin/trash${qs ? `?${qs}` : ""}`;
   };
 
@@ -193,19 +222,26 @@ export default async function AdminTrashPage({
           never deleted automatically.
         </p>
         <div className={styles.filters}>
-          <TrashTypeFilter value={type} options={options} />
+          <TrashSearch key={q} type={type} defaultValue={q} />
+          <TrashTypeFilter value={type} q={q} options={options} />
         </div>
       </header>
 
       {rows.length === 0 ? (
         <div className={styles.emptyCard}>
           <div className={styles.emptyTitle}>
-            {type === "all"
-              ? "The Trash is empty"
-              : `No ${TRASH_KINDS[type].plural.toLowerCase()} in the Trash`}
+            {q
+              ? `Nothing in the Trash matches “${q}”`
+              : type === "all"
+                ? "The Trash is empty"
+                : `No ${TRASH_KINDS[type].plural.toLowerCase()} in the Trash`}
           </div>
           <div className='miniNote'>
-            What you delete shows up here for {TRASH_RETENTION_DAYS} days.
+            {q
+              ? type === "all"
+                ? "Try a name, an email, a code or part of an address."
+                : "Try another word, or show everything."
+              : `What you delete shows up here for ${TRASH_RETENTION_DAYS} days.`}
           </div>
         </div>
       ) : (
@@ -222,7 +258,7 @@ export default async function AdminTrashPage({
             <span className={`${styles.pageBtn} ${styles.pageOff}`}>Prev</span>
           )}
           <span className='miniNote'>
-            Page {page} of {pages} · {shownTotal} items
+            Page {page} of {pages} · {shownTotal} {q ? "matches" : "items"}
           </span>
           {page < pages ? (
             <Link href={pageHref(page + 1)} className={styles.pageBtn}>

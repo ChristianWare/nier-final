@@ -24,8 +24,24 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 1rem;
   margin-top: 0.6rem;
+}
+
+/* Search box + Search / Clear */
+.searchRow {
+  display: flex;
+  flex: 1 1 42rem;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 1rem;
+  max-width: 64rem;
+}
+
+.searchInput {
+  flex: 1 1 24rem;
+  min-width: 0;
 }
 
 /* Shown when something is selected. */
