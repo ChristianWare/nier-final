@@ -214,6 +214,10 @@
 }
 
 @media screen and (max-width: 568px) {
+  .container {
+    margin-top: 4rem;
+  }
+  
   .tripDetails {
     grid-template-columns: 1fr;
   }
