@@ -19,6 +19,7 @@ import Business from "@/components/shared/icons/Business/Business";
 import ImageIcon from "@/components/shared/icons/ImageIcon/ImageIcon";
 import Receipt from "@/components/shared/icons/Receipt/Receipt";
 import Driver from "@/components/shared/icons/Driver/Driver";
+import Trash from "@/components/shared/icons/Trash/Trash";
 
 export type AdminNavItem = { title: string; href: string; icon: ReactNode };
 export type AdminNavGroup = { label: string; items: AdminNavItem[] };
@@ -31,6 +32,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { title: "Bookings", href: "/admin/bookings", icon: <Appointments /> },
       { title: "Calendar", href: "/admin/calendar", icon: <Calendar /> },
       { title: "Drivers", href: "/admin/drivers", icon: <Driver /> },
+      { title: "Trash", href: "/admin/trash", icon: <Trash /> },
     ],
   },
   {

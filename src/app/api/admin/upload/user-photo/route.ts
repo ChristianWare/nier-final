@@ -108,6 +108,8 @@ export async function POST(req: NextRequest) {
     revalidatePath(`/admin/users/${userId}`);
     revalidatePath("/admin/users");
     if (isDriver) {
+      revalidatePath(`/admin/drivers/${userId}`);
+      revalidatePath("/admin/drivers");
       revalidatePath("/driver-dashboard");
       revalidatePath("/driver-dashboard/profile");
     }

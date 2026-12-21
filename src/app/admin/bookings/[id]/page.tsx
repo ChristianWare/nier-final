@@ -376,10 +376,16 @@ function buildPaymentMethodDisplay(
 
 export default async function AdminBookingDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
+  // From a driver's page ("Assign" on a ride with no driver): open the
+  // Driver + Vehicle step with that driver picked.
+  const sp = (await searchParams) ?? {};
+  const suggestedDriverParam = typeof sp.driver === "string" ? sp.driver : null;
 
   const booking = await db.booking.findUnique({
     where: { id },
@@ -1019,17 +1025,26 @@ export default async function AdminBookingDetailPage({
 
   const approvalIsComplete = isApproved;
   // Default to first incomplete tab
-  const defaultTabId = !tripIsComplete
-    ? "trip"
-    : !priceIsComplete
-      ? "price"
-      : !assignIsComplete
-        ? "assignment"
-        : !paymentIsComplete
-          ? "payment"
+  // (A driver picked from their page opens the Driver + Vehicle step.)
+  const suggestedDriverId =
+    !booking.assignment &&
+    suggestedDriverParam &&
+    drivers.some((d) => d.id === suggestedDriverParam)
+      ? suggestedDriverParam
+      : null;
+  const defaultTabId = suggestedDriverId
+    ? "assignment"
+    : !tripIsComplete
+      ? "trip"
+      : !priceIsComplete
+        ? "price"
+        : !assignIsComplete
+          ? "assignment"
           : !approvalIsComplete
             ? "approval"
-            : "trip";
+            : !paymentIsComplete
+              ? "payment"
+              : "trip";
 
   // ── Build tabs ────────────────────────────────────────────────────────────
   const bookingTabs: BookingTab[] = [
@@ -1430,6 +1445,7 @@ export default async function AdminBookingDetailPage({
                 tipCents={tipCents}
                 pickupAt={booking.pickupAt.toISOString()}
                 bookedVehicleCategoryName={booking.vehicle?.name ?? null}
+                suggestedDriverId={suggestedDriverId}
               />
               {booking.assignment && (
                 <div

@@ -30,9 +30,10 @@ function cleanIds(ids: string[]): string[] {
 function refresh() {
   revalidatePath("/admin");
   revalidatePath("/admin/bookings");
+  revalidatePath("/admin/trash");
 }
 
-/** Move bookings to the trash (soft delete). Reversible for 7 days. */
+/** Move bookings to the trash (soft delete). Reversible for 30 days. */
 export async function trashBookings(bookingIds: string[]): Promise<ActionResult> {
   try {
     const gate = await requireAdmin();

@@ -9,7 +9,7 @@ import { trashBookings } from "../../../../../actions/admin/bookingTrash";
 
 /**
  * Danger zone for a live booking: moves it to the Trash (reversible for
- * 7 days). Permanent deletion is only offered from the Trash itself —
+ * 30 days). Permanent deletion is only offered from the Trash itself —
  * see TrashBanner — so this renders nothing once the booking is trashed.
  */
 export default function DeleteBookingDangerZoneClient({
@@ -56,7 +56,7 @@ export default function DeleteBookingDangerZoneClient({
         </div>
         <p className='subheading'>
           Move this booking to the Trash. It disappears from every list,
-          calendar, and report, and can be restored for 7 days. After that,
+          calendar, and report, and can be restored for 30 days. After that,
           unpaid bookings are permanently deleted; bookings with a payment on
           file are kept.
         </p>
@@ -74,7 +74,7 @@ export default function DeleteBookingDangerZoneClient({
           </button>
         </div>
         <div className='emptySmall fw700 uppercase'>
-          Reversible for 7 days from the Trash tab.
+          Reversible for 30 days from the Trash.
         </div>
       </div>
 
@@ -87,7 +87,7 @@ export default function DeleteBookingDangerZoneClient({
         body={
           <>
             Booking <strong>{bookingId}</strong> will be hidden everywhere and
-            can be restored from the <strong>Trash</strong> tab for 7 days.
+            can be restored from the <strong>Trash</strong> for 30 days.
           </>
         }
         confirmLabel='Move to Trash'

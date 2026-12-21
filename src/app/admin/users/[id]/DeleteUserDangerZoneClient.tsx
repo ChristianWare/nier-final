@@ -11,10 +11,13 @@ export default function DeleteUserDangerZoneClient({
   userId,
   userName,
   userEmail,
+  afterDeleteHref = "/admin/users",
 }: {
   userId: string;
   userName: string | null;
   userEmail: string;
+  /** Where to go once deleted (the driver page goes back to Drivers). */
+  afterDeleteHref?: string;
 }) {
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -43,7 +46,7 @@ export default function DeleteUserDangerZoneClient({
 
       toast.success("User deleted.");
       setConfirmOpen(false);
-      router.push("/admin/users");
+      router.push(afterDeleteHref);
       router.refresh();
     });
   }

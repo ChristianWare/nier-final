@@ -28,6 +28,7 @@ export default function AssignBookingForm({
   tipCents = 0,
   pickupAt,
   bookedVehicleCategoryName,
+  suggestedDriverId,
 }: {
   bookingId: string;
   drivers: {
@@ -53,6 +54,8 @@ export default function AssignBookingForm({
   tipCents?: number;
   pickupAt: string;
   bookedVehicleCategoryName?: string | null;
+  /** No driver yet: start with this one picked (from the driver's page). */
+  suggestedDriverId?: string | null;
 }) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -72,7 +75,7 @@ export default function AssignBookingForm({
   }>({});
 
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(
-    currentDriverId ?? null,
+    currentDriverId ?? suggestedDriverId ?? null,
   );
   const [selectedVehicleUnitId, setSelectedVehicleUnitId] = useState<
     string | null

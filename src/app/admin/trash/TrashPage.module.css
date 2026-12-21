@@ -1,0 +1,163 @@
+.container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.6rem;
+}
+
+.header {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.heading {
+  width: 100%;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--stroke);
+}
+
+.subcopy {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--paragraph);
+}
+
+.emptyCard {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 90rem;
+  padding: 2rem;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.emptyTitle {
+  font-weight: 700;
+}
+
+.tableCard {
+  overflow-x: auto;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.th,
+.thCheck {
+  padding: 1.2rem 1.4rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--black400);
+  white-space: nowrap;
+}
+
+.tr {
+  border-top: 1px solid var(--stroke);
+}
+
+.td,
+.tdCheck {
+  padding: 1.2rem 1.4rem;
+  font-size: 1.4rem;
+  vertical-align: top;
+}
+
+.td {
+  display: table-cell;
+}
+
+.td :global(.badge) {
+  white-space: nowrap;
+}
+
+.thCheck,
+.tdCheck {
+  width: 4.4rem;
+  padding-right: 0;
+}
+
+.right {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rowLink {
+  font-weight: 600;
+  color: var(--black);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pageBtn {
+  min-width: 7rem;
+  padding: 0.8rem 1.4rem;
+  border: 1px solid var(--stroke);
+  border-radius: 5px;
+  background: var(--white);
+  color: var(--black);
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+.pageOff {
+  opacity: 0.4;
+}
+
+@media (hover: hover) {
+  .pageBtn:not(.pageOff):hover {
+    border-color: var(--black);
+  }
+}
+
+/* Phones: each booking as a card, labels from data-label. */
+@media screen and (max-width: 768px) {
+  .table thead {
+    display: none;
+  }
+
+  .tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.4rem 1rem;
+    padding: 1.2rem 0;
+  }
+
+  .tdCheck {
+    grid-row: span 6;
+    padding: 0.4rem 0 0 1.2rem;
+  }
+
+  .td {
+    display: block;
+    padding: 0.2rem 1.4rem 0.2rem 0;
+  }
+
+  .td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--black400);
+  }
+
+  .right {
+    text-align: left;
+  }
+}

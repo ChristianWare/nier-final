@@ -24,6 +24,25 @@
   margin: 0.6rem 0 1rem;
 }
 
+/* Driver page: room between its parts. */
+.spaced {
+  margin-top: 3rem;
+}
+
+/* Prev / Page x of y / Next under a list (driver page). */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.pagerOff {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 .subcopy {
   margin: 0;
   opacity: 0.75;

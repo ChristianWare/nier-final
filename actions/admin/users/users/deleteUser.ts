@@ -2,9 +2,15 @@
 
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { getAdminUserId } from "@/lib/sessionUser";
 
 export async function deleteUser(userId: string) {
   try {
+    // Admins only.
+    if (!(await getAdminUserId())) {
+      return { ok: false, error: "Unauthorized" };
+    }
+
     if (!userId || typeof userId !== "string") {
       return { ok: false, error: "Invalid user ID" };
     }
@@ -51,6 +57,7 @@ export async function deleteUser(userId: string) {
     });
 
     revalidatePath("/admin/users");
+    revalidatePath("/admin/drivers");
 
     return { ok: true };
   } catch (error) {

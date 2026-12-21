@@ -543,8 +543,8 @@ export default function AdminRecentBookingRequests({
         body={
           <>
             They will disappear from every list, calendar, and report, and can
-            be restored from the <strong>Trash</strong> tab on the Bookings page
-            for 7 days. After that, unpaid bookings are permanently deleted;
+            be restored from the <strong>Trash</strong> (in the side menu) for
+            30 days. After that, unpaid bookings are permanently deleted;
             bookings with a payment on file are kept.
           </>
         }

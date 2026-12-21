@@ -3,9 +3,10 @@
 
 /**
  * Admin adds a driver: name, email, phone and a headshot, all required,
- * plus optional pay settings. No email is sent and no password is set; the
- * driver signs in with Google (same email) or sets a password through
- * "Forgot password" on the sign-in page.
+ * plus optional pay settings. No password is set: the driver signs in with
+ * Google (same email) or sets one through "Forgot password". Once added, the
+ * admins get a "New driver added" email and the driver a welcome email,
+ * both with the headshot (lib/email/sendNewDriverEmails).
  */
 
 import { revalidatePath } from "next/cache";
@@ -13,6 +14,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { cloudinary, CLIENT_SLUG } from "@/lib/cloudinary";
 import { getAdminUserId } from "@/lib/sessionUser";
+import { sendNewDriverEmails } from "@/lib/email/sendNewDriverEmails";
 
 type Result = { ok: true; id: string } | { ok: false; error: string };
 
@@ -38,7 +40,8 @@ const Schema = z.object({
 });
 
 export async function adminCreateDriver(formData: FormData): Promise<Result> {
-  if (!(await getAdminUserId())) return { ok: false, error: "Unauthorized" };
+  const adminId = await getAdminUserId();
+  if (!adminId) return { ok: false, error: "Unauthorized" };
 
   const parsed = Schema.safeParse({
     name: String(formData.get("name") ?? "").trim(),
@@ -108,6 +111,7 @@ export async function adminCreateDriver(formData: FormData): Promise<Result> {
     select: { id: true },
   });
 
+  let imageUrl: string;
   try {
     const buffer = Buffer.from(await photo.arrayBuffer());
     const result = await cloudinary.uploader.upload(
@@ -128,9 +132,10 @@ export async function adminCreateDriver(formData: FormData): Promise<Result> {
         ],
       },
     );
+    imageUrl = result.secure_url;
     await db.user.update({
       where: { id: user.id },
-      data: { image: result.secure_url },
+      data: { image: imageUrl },
     });
   } catch (err) {
     console.error("adminCreateDriver photo upload failed:", err);
@@ -140,6 +145,19 @@ export async function adminCreateDriver(formData: FormData): Promise<Result> {
       error:
         "The headshot couldn't be uploaded, so the driver wasn't added. Try again.",
     };
+  }
+
+  const admin = await db.user.findUnique({
+    where: { id: adminId },
+    select: { name: true, email: true },
+  });
+  try {
+    await sendNewDriverEmails(
+      { id: user.id, name, email, phone, imageUrl, payPercent, paidPerRide },
+      admin?.name?.trim() || admin?.email || null,
+    );
+  } catch (err) {
+    console.error("adminCreateDriver emails failed:", err);
   }
 
   revalidatePath("/admin/drivers");

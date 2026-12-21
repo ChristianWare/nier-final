@@ -3,7 +3,7 @@ import Button from "@/components/shared/Button/Button";
 import { paymentTag, statusBadge } from "@/lib/booking/rideBadges";
 import RideBadges from "@/components/admin/RideBadges/RideBadges";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { BookingStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import * as tz from "@/lib/timezone";
@@ -19,6 +19,16 @@ import KpiCard from "../../reports/KpiCard";
 import reportStyles from "../../reports/AdminReportsPage.module.css";
 import DriverProfileForm from "./DriverProfileForm";
 import styles from "../AdminDriversPage.module.css";
+import userStyles from "../../users/[id]/UserDetailPage.module.css";
+import {
+  loadPersonDetail,
+  PersonCards,
+  PersonHeader,
+  PersonRecent,
+} from "../../users/[id]/personDetail";
+import DeleteUserDangerZoneClient from "../../users/[id]/DeleteUserDangerZoneClient";
+import AdminPhotoUpload from "@/components/admin/Adminphotoupload/Adminphotoupload";
+import DefaultProfileImg from "../../../../../public/images/areas/mesaii.jpg";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -59,6 +69,26 @@ const MONTH_OPTIONS = [
   "Dec",
 ].map((label, i) => ({ v: String(i + 1).padStart(2, "0"), label }));
 
+// Rides that need a driver: upcoming, no driver, and not called off.
+const NEEDS_DRIVER_SKIP: BookingStatus[] = [
+  "CANCELLED",
+  "DECLINED",
+  "REFUNDED",
+  "PARTIALLY_REFUNDED",
+  "NO_SHOW",
+  "COMPLETED",
+  "DRAFT",
+];
+const NEEDS_DRIVER_PER_PAGE = 10;
+
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+
 const ymd = (d: Date | null | undefined) =>
   d ? d.toISOString().slice(0, 10) : "";
 const money = (cents: number) => tz.formatMoney(cents, "USD");
@@ -80,11 +110,15 @@ export default async function AdminDriverPage({
       name: true,
       email: true,
       phone: true,
+      image: true,
       roles: true,
       driverProfile: true,
     },
   });
-  if (!driver || !driver.roles.includes("DRIVER")) notFound();
+  if (!driver) notFound();
+  // No longer a driver (e.g. the role was just removed): their user page.
+  if (!driver.roles.includes("DRIVER")) redirect(`/admin/users/${id}`);
+  const person = await loadPersonDetail(id);
   const profile = driver.driverProfile;
 
   const range = RANGES.includes(sp.range ?? "") ? sp.range! : "month";
@@ -177,22 +211,210 @@ export default async function AdminDriverPage({
 
   const name = driver.name?.trim() || driver.email;
 
+  // ── Rides that need a driver (10 a page, soonest first) ──
+  const needsWhere = {
+    assignment: { is: null },
+    deletedAt: null,
+    pickupAt: { gte: now },
+    status: { notIn: NEEDS_DRIVER_SKIP },
+  };
+  const needsTotal = await db.booking.count({ where: needsWhere });
+  const needsPages = Math.max(1, Math.ceil(needsTotal / NEEDS_DRIVER_PER_PAGE));
+  const needsPageRaw = Number(sp.upage);
+  const needsPage = Number.isFinite(needsPageRaw)
+    ? Math.min(Math.max(1, Math.floor(needsPageRaw)), needsPages)
+    : 1;
+  const needsDriver = await db.booking.findMany({
+    where: needsWhere,
+    orderBy: { pickupAt: "asc" },
+    skip: (needsPage - 1) * NEEDS_DRIVER_PER_PAGE,
+    take: NEEDS_DRIVER_PER_PAGE,
+    select: {
+      id: true,
+      pickupAt: true,
+      status: true,
+      pickupAddress: true,
+      dropoffAddress: true,
+      guestName: true,
+      user: { select: { name: true, email: true } },
+      serviceType: { select: { name: true } },
+      vehicle: { select: { name: true } },
+      payment: { select: { status: true } },
+      tripGroup: { select: { paymentStatus: true, amountPaidCents: true } },
+    },
+  });
+  // This driver's own rides on the same days, to flag clashes.
+  const dayKey = (d: Date) => tz.formatIsoDate(d, timezone);
+  const busy = new Map<string, Date[]>();
+  if (needsDriver.length > 0) {
+    const first = tz.startOfDay(needsDriver[0].pickupAt, timezone);
+    const last = needsDriver[needsDriver.length - 1].pickupAt;
+    const mine = await db.booking.findMany({
+      where: {
+        assignment: { driverId: id },
+        deletedAt: null,
+        status: { notIn: CALLED_OFF },
+        pickupAt: {
+          gte: first,
+          lt: new Date(tz.startOfDay(last, timezone).getTime() + 86400000),
+        },
+      },
+      select: { pickupAt: true },
+      orderBy: { pickupAt: "asc" },
+    });
+    for (const m of mine) {
+      const k = dayKey(m.pickupAt);
+      busy.set(k, [...(busy.get(k) ?? []), m.pickupAt]);
+    }
+  }
+  const needsHref = (n: number) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) {
+      if (typeof v === "string" && k !== "upage") q.set(k, v);
+    }
+    if (n > 1) q.set("upage", String(n));
+    const qs = q.toString();
+    return `/admin/drivers/${id}${qs ? `?${qs}` : ""}#needs-driver`;
+  };
+  const isActive = profile?.active !== false;
+
   return (
     <section className={styles.container}>
-      <header className={styles.header}>
-        <div className='miniNote'>
-          <Link href='/admin/drivers'>← All drivers</Link>
+      {/* Same header and cards as the user page (and its spacing) */}
+      <div className={userStyles.container}>
+        <PersonHeader
+          data={person}
+          backHref='/admin/drivers'
+          backLabel='Back to drivers'
+          photo={
+            <AdminPhotoUpload
+              userId={driver.id}
+              currentImage={driver.image ?? null}
+              userName={driver.name}
+              defaultImage={DefaultProfileImg}
+              size={96}
+              ring
+              initials={initialsOf(name) || "?"}
+            />
+          }
+          extraBadges={
+            <span className={`badge ${isActive ? "badge_good" : "badge_bad"}`}>
+              {isActive ? "Active" : "Inactive"}
+            </span>
+          }
+        />
+
+        <PersonCards data={person} />
+      </div>
+
+      <div className={`${styles.block} ${styles.spaced}`} id='needs-driver'>
+        <div className={styles.blockHead}>
+          <h2 className='cardTitle h5'>Rides that need a driver</h2>
+          <span className='miniNote'>
+            Upcoming rides with no driver yet, soonest first. Assign opens the
+            booking on its Driver + Vehicle step with {name} already picked.
+            {!isActive ? ` ${name} is marked inactive.` : ""}
+          </span>
         </div>
-        <h1 className={`${styles.heading} h2`}>{name}</h1>
+        {needsDriver.length === 0 ? (
+          <div className={styles.emptyCard}>
+            <div className={styles.emptyTitle}>
+              Every upcoming ride has a driver
+            </div>
+          </div>
+        ) : (
+          <div className={styles.tableCard}>
+            <table className={styles.table}>
+              <tbody>
+                {needsDriver.map((b) => {
+                  const clash = busy.get(dayKey(b.pickupAt)) ?? [];
+                  const client =
+                    b.user?.name?.trim() ||
+                    b.guestName?.trim() ||
+                    b.user?.email ||
+                    "Guest";
+                  return (
+                    <tr key={b.id} className={styles.tr}>
+                      <td className={`${styles.td} ${styles.upcomingCell}`}>
+                        <div>
+                          <div className={styles.dateCell}>
+                            {formatMdy(b.pickupAt, timezone)}
+                          </div>
+                          <div className='miniNote'>
+                            {formatClock(b.pickupAt, timezone)} ·{" "}
+                            {b.serviceType?.name ?? "Ride"}
+                            {b.vehicle?.name ? ` · ${b.vehicle.name}` : ""}
+                          </div>
+                        </div>
+                        <RideBadges
+                          status={statusBadge(b.status)}
+                          payment={paymentTag({
+                            status: b.status,
+                            paymentStatus: b.payment?.status ?? null,
+                            trip: b.tripGroup ?? null,
+                          })}
+                        />
+                        <div className='miniNote'>
+                          {client} · {b.pickupAddress} → {b.dropoffAddress}
+                        </div>
+                        {clash.length > 0 ? (
+                          <div>
+                            <span className='badge badge_warn'>
+                              Busy: {clash.length} ride
+                              {clash.length === 1 ? "" : "s"} that day (
+                              {clash
+                                .map((d) => formatClock(d, timezone))
+                                .join(", ")}
+                              )
+                            </span>
+                          </div>
+                        ) : null}
+                        <div>
+                          <Button
+                            href={`/admin/bookings/${b.id}?driver=${driver.id}#assign-section`}
+                            text='Assign'
+                            btnType='blackReg'
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {needsPages > 1 ? (
+          <nav className={styles.pager} aria-label='Rides that need a driver'>
+            {needsPage > 1 ? (
+              <Link href={needsHref(needsPage - 1)} className='tab'>
+                Prev
+              </Link>
+            ) : (
+              <span className={`tab ${styles.pagerOff}`}>Prev</span>
+            )}
+            <span className='miniNote'>
+              Page {needsPage} of {needsPages} · {needsTotal} rides
+            </span>
+            {needsPage < needsPages ? (
+              <Link href={needsHref(needsPage + 1)} className='tab'>
+                Next
+              </Link>
+            ) : (
+              <span className={`tab ${styles.pagerOff}`}>Next</span>
+            )}
+          </nav>
+        ) : null}
+      </div>
+
+      <header className={`${styles.header} ${styles.spaced}`}>
+        <h2 className='h4'>Driver activity</h2>
         <p className={styles.subcopy}>
-          {driver.email}
-          {driver.phone ? ` · ${driver.phone}` : ""} ·{" "}
           {profile && !profile.paidPerRide
             ? "Not paid per ride"
             : profile?.payPercent == null
               ? "No pay rate set"
               : `Pay rate ${profile.payPercent}% of the ride's full price`}
-          {profile?.active === false ? " · Inactive" : ""}
         </p>
         <BookingsTimeControls
           activeRange={range}
@@ -455,6 +677,15 @@ export default async function AdminDriverPage({
             }}
           />
         </div>
+      </div>
+      <div className={`${userStyles.container} ${styles.spaced}`}>
+        <PersonRecent data={person} />
+        <DeleteUserDangerZoneClient
+          userId={driver.id}
+          userName={driver.name}
+          userEmail={driver.email}
+          afterDeleteHref='/admin/drivers'
+        />
       </div>
     </section>
   );

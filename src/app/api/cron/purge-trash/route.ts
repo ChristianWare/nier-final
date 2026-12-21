@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { TRASH_RETENTION_DAYS } from "@/lib/booking/trashRetention";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const TRASH_RETENTION_DAYS = 7;
 
 function isAuthorized(req: Request) {
   if (process.env.NODE_ENV === "development") return true;

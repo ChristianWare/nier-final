@@ -218,7 +218,7 @@ export function BulkActionBar({ inTrash }: { inTrash: boolean }) {
         body={
           <>
             They will disappear from every list, calendar, and report, and can
-            be restored from the <strong>Trash</strong> tab for 7 days. After
+            be restored from the <strong>Trash</strong> for 30 days. After
             that, unpaid bookings are permanently deleted; bookings with a
             payment on file are kept.
           </>

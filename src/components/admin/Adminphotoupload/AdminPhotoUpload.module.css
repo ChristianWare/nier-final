@@ -33,6 +33,39 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+/* The driver page: a red ring round the photo. */
+.ring .profileImage,
+.ring .initials {
+  border: 3px solid var(--accent);
+}
+
+/* No photo yet: the initials, tap to add one. */
+.initials {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 3px solid var(--stroke);
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--black);
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.cameraIcon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .editBtn:hover {
   background: var(--lightGray);
   transform: scale(1.1);

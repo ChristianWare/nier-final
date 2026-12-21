@@ -189,7 +189,7 @@ export default function NewDriverForm() {
 
         <Field
           label='Email'
-          hint='They sign in with this email: with Google, or by setting a password through “Forgot password” on the sign-in page. No email is sent.'
+          hint='We email them a welcome with how to sign in: with Google, or by setting a password through “Forgot password”. Admins get a “New driver added” email.'
         >
           <input
             name='email'

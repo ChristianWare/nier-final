@@ -7,12 +7,12 @@ import toast from "react-hot-toast";
 import styles from "./TrashBanner.module.css";
 import Button from "@/components/shared/Button/Button";
 import BulkConfirmModal from "@/components/admin/BulkConfirmModal/BulkConfirmModal";
+import { TRASH_RETENTION_DAYS as RETENTION_DAYS } from "@/lib/booking/trashRetention";
 import {
   restoreBookings,
   deleteBookingsForever,
 } from "../../../../../../actions/admin/bookingTrash";
 
-const RETENTION_DAYS = 7;
 
 type Props = {
   bookingId: string;
