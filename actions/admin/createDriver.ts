@@ -26,12 +26,15 @@ const Schema = z.object({
     .min(2, "Enter the driver's full name.")
     .max(80, "Names can be up to 80 characters."),
   email: z.string().email("Enter a valid email address."),
+  // 10 digits (a leading US 1 is dropped), saved as (602) 555-5555
   phone: z
     .string()
-    .refine(
-      (v) => v.replace(/\D/g, "").length >= 10,
-      "Enter a phone number with at least 10 digits.",
-    ),
+    .transform((v) => {
+      const d = v.replace(/\D/g, "");
+      return d.length === 11 && d.startsWith("1") ? d.slice(1) : d;
+    })
+    .refine((d) => d.length === 10, "Enter a 10-digit phone number.")
+    .transform((d) => `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`),
 });
 
 export async function adminCreateDriver(formData: FormData): Promise<Result> {

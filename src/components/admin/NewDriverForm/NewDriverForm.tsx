@@ -30,6 +30,17 @@ async function shrinkPhoto(file: File): Promise<File> {
   return new File([blob], "headshot.jpg", { type: "image/jpeg" });
 }
 
+/** (602) 555-5555 as it's typed, 10 digits at most (a leading US 1, as
+ *  in +1 602…, is dropped). */
+function formatPhone(value: string): string {
+  let digits = value.replace(/\D/g, "");
+  if (digits.length > 10 && digits.startsWith("1")) digits = digits.slice(1);
+  digits = digits.slice(0, 10);
+  if (digits.length < 4) return digits;
+  if (digits.length < 7) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
 export default function NewDriverForm() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -37,6 +48,7 @@ export default function NewDriverForm() {
   const [preview, setPreview] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
+  const [phone, setPhone] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -162,9 +174,15 @@ export default function NewDriverForm() {
             <input
               name='phone'
               type='tel'
+              inputMode='tel'
               className='inputBorder'
               autoComplete='off'
+              placeholder='(602) 555-5555'
               required
+              pattern='\(\d{3}\) \d{3}-\d{4}'
+              title='A 10-digit phone number, e.g. (602) 555-5555'
+              value={phone}
+              onChange={(e) => setPhone(formatPhone(e.target.value))}
             />
           </Field>
         </div>
