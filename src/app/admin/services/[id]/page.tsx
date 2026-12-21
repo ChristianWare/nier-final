@@ -14,6 +14,7 @@ import Arrow from "@/components/shared/icons/Arrow/Arrow";
 import Button from "@/components/shared/Button/Button";
 import DirtyFormProvider from "@/components/shared/DirtyFormProvider/DirtyFormProvider";
 import VehicleUsageChart from "@/components/admin/VehicleUsageChart/VehicleUsageChart";
+import ServiceAddonsEditor from "@/components/admin/ServiceAddonsEditor/ServiceAddonsEditor";
 import { getCompanySettings } from "../../../../../actions/admin/companySettings";
 import * as tz from "@/lib/timezone";
 
@@ -115,6 +116,20 @@ export default async function EditServicePage({
             id: true,
             label: true,
             amountCents: true,
+          },
+        },
+        addons: {
+          orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+          select: {
+            id: true,
+            type: true,
+            label: true,
+            description: true,
+            priceCents: true,
+            perItem: true,
+            maxQuantity: true,
+            toDriver: true,
+            active: true,
           },
         },
         _count: {
@@ -620,6 +635,27 @@ export default async function EditServicePage({
                 airports={airports}
                 onUpdate={updateAction}
                 onDelete={deleteAction}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Add-ons */}
+        <div className={styles.sectionii} id='add-ons'>
+          <div className={styles.sectionHeader}>
+            <h2 className='cardTitle h4'>Add-ons</h2>
+            <p className='miniNote'>
+              Extras customers can choose on this service, and the price of an
+              extra stop
+            </p>
+          </div>
+          <div className={styles.card}>
+            <div className={styles.cardBody}>
+              <ServiceAddonsEditor
+                serviceId={serviceRaw.id}
+                serviceName={serviceRaw.name}
+                isHourly={serviceRaw.pricingStrategy === "HOURLY"}
+                initial={serviceRaw.addons}
               />
             </div>
           </div>

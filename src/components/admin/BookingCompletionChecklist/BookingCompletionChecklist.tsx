@@ -249,6 +249,13 @@ export default function BookingCompletionChecklist({
   ];
 
   const incompleteItems = checklist.filter((item) => !item.isComplete);
+  // The step to do next glows: the first Required one left, or when those
+  // are done, the first one left. "Start here" until anything is done.
+  const nextUp =
+    incompleteItems.find((item) => item.priority === "critical") ??
+    incompleteItems[0] ??
+    null;
+  const nothingDoneYet = checklist.every((item) => !item.isComplete);
   const criticalMissing = incompleteItems.filter(
     (item) => item.priority === "critical",
   );
@@ -302,7 +309,8 @@ export default function BookingCompletionChecklist({
         {checklist.map((item) => (
           <div
             key={item.key}
-            className={`${styles.checkItem} ${item.isComplete ? styles.complete : styles.incomplete} ${!item.isComplete && item.priority === "critical" ? styles.critical : ""} ${styles.clickable}`}
+            className={`${styles.checkItem} ${item.isComplete ? styles.complete : styles.incomplete} ${!item.isComplete && item.priority === "critical" ? styles.critical : ""} ${styles.clickable} ${nextUp?.key === item.key ? styles.nextUp : ""}`}
+            aria-current={nextUp?.key === item.key ? "step" : undefined}
             onClick={() => handleSectionClick(item.sectionId)}
             role='button'
             tabIndex={0}
@@ -322,6 +330,11 @@ export default function BookingCompletionChecklist({
                 {!item.isComplete && item.priority === "critical" && (
                   <span className={styles.criticalBadge}>Required</span>
                 )}
+                {nextUp?.key === item.key ? (
+                  <span className={styles.nextBadge}>
+                    {nothingDoneYet ? "Start here" : "Next"}
+                  </span>
+                ) : null}
               </div>
               {item.isComplete ? (
                 <div className={styles.checkValue}>{item.value}</div>

@@ -9,6 +9,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
+import {
+  scrollToFirstError,
+  scrollToSection,
+} from "@/lib/booking/scrollToFirstError";
 import { useSession } from "next-auth/react";
 import { createBookingRequest } from "../../../../actions/bookings/createBookingRequest";
 import {
@@ -476,10 +480,12 @@ export default function WekoPaBookingWizard({
   async function goStep2() {
     if (!direction) {
       toast.error("Please select a direction.");
+      scrollToSection("wekopa-field-direction");
       return;
     }
     if (timeIsStale) {
       toast.error("Please select a time at least 6 hours from now.");
+      scrollToSection("wekopa-field-datetime");
       return;
     }
     const ok = await trigger(["pickupAtDate", "pickupAtTime", "passengers"], {
@@ -487,10 +493,12 @@ export default function WekoPaBookingWizard({
     });
     if (!ok) {
       toast.error("Please complete all required fields.");
+      scrollToFirstError();
       return;
     }
     if (!vehicleConfig) {
       toast.error("Please select the number of passengers.");
+      scrollToSection("wekopa-field-passengers");
       return;
     }
     setStep(2);
@@ -505,10 +513,12 @@ export default function WekoPaBookingWizard({
   async function addAnotherRide() {
     if (!direction) {
       toast.error("Please select a direction.");
+      scrollToSection("wekopa-field-direction");
       return;
     }
     if (timeIsStale) {
       toast.error("Please select a time at least 2 hours from now.");
+      scrollToSection("wekopa-field-datetime");
       return;
     }
     const ok = await trigger(["pickupAtDate", "pickupAtTime", "passengers"], {
@@ -516,10 +526,12 @@ export default function WekoPaBookingWizard({
     });
     if (!ok) {
       toast.error("Please complete all required fields.");
+      scrollToFirstError();
       return;
     }
     if (!vehicleConfig) {
       toast.error("Please select the number of passengers.");
+      scrollToSection("wekopa-field-passengers");
       return;
     }
 
@@ -593,6 +605,7 @@ export default function WekoPaBookingWizard({
     const ok = await trigger(contactFields, { shouldFocus: false });
     if (!ok) {
       toast.error("Please complete your contact information.");
+      scrollToFirstError();
       return;
     }
 
@@ -990,14 +1003,12 @@ export default function WekoPaBookingWizard({
 
                   {/* Date & time */}
                   <div id='wekopa-field-datetime' className={styles.sectionBox}>
-                    <label
-                      className={labelCx(
-                        Boolean(errors.pickupAtDate || errors.pickupAtTime),
-                      )}
-                    >
+                    <label className={labelCx(false)}>
                       Pickup date &amp; time
                     </label>
                     <BookingDateTimeWithBlackouts
+                      dateError={Boolean(errors.pickupAtDate)}
+                      timeError={Boolean(errors.pickupAtTime)}
                       date={pickupAtDate}
                       time={pickupAtTime}
                       onChangeDate={(d) => {

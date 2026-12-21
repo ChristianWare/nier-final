@@ -39,6 +39,19 @@ import SendPaymentLinkButton from "@/components/admin/SendPaymentLinkButton/Send
 
 import { adminCreateBooking } from "../../../../actions/bookings/adminCreateBooking";
 import { adminCreateTripGroupBooking } from "../../../../actions/bookings/adminCreateTripGroupBooking";
+import AddonPicker from "@/components/BookingPage/AddonPicker/AddonPicker";
+import {
+  scrollToFirstError,
+  scrollToSection,
+} from "@/lib/booking/scrollToFirstError";
+import {
+  addonLineLabel,
+  addonsTotalCents,
+  priceAddons,
+  stopFeeCentsOf,
+  type AddonPick,
+  type ServiceAddonInfo,
+} from "@/lib/booking/addons";
 import type { AdminCreateBookingStatus } from "../../../../actions/bookings/adminCreateBooking";
 import Modal from "@/components/shared/Modal/Modal";
 import { adminSearchUsers } from "../../../../actions/admin/users/adminSearchUsers";
@@ -56,11 +69,7 @@ import {
 } from "@stripe/react-stripe-js";
 
 import { calcQuoteCents } from "@/lib/pricing/calcQuote";
-import {
-  EXTRA_STOP_FEE_LABEL,
-  formatUsd,
-  stopSurchargeCents,
-} from "@/lib/booking/rules";
+import { formatUsd } from "@/lib/booking/rules";
 import Link from "next/link";
 import FlightTracker from "@/components/shared/FlightTracker/FlightTracker";
 import BookingWizardChecklist from "@/components/BookingPage/BookingWizardChecklist/BookingWizardChecklist";
@@ -110,6 +119,8 @@ type ServiceTypeDTO = {
   sortOrder: number;
   airportLeg: AirportLeg;
   airports: AirportDTO[];
+  /** Add-ons customers can choose, and the extra-stop price. */
+  addons?: ServiceAddonInfo[];
 };
 
 type VehicleDTO = {
@@ -165,6 +176,8 @@ type AdminSavedLeg = {
   flightTerminal: string | null;
   eventType: string | null;
   estimateCents: number;
+  /** Add-ons chosen for this ride (some may be waived). */
+  addons: AddonPick[];
 };
 
 // ✅ New admin step order:// 1 Trip → 2 Vehicle → 3 Price → 4 Assign (+ status) → 5 Confirm → 6 Payment
@@ -514,6 +527,43 @@ export default function AdminNewBookingWizard({
     return serviceTypes.find((s) => s.id === serviceTypeId) ?? null;
   }, [serviceTypes, serviceTypeId]);
 
+  // Add-ons chosen for this ride, and the service's extra-stop price (both
+  // set on the service in the admin). The admin can waive an add-on.
+  const [addonPicks, setAddonPicks] = useState<AddonPick[]>([]);
+  const stopFeeCents = stopFeeCentsOf(selectedService?.addons);
+  const addonLines = useMemo(
+    () =>
+      priceAddons(selectedService?.addons, addonPicks, { allowWaive: true })
+        .lines,
+    [selectedService?.addons, addonPicks],
+  );
+  const addonsCents = addonsTotalCents(addonLines);
+
+  // A new service: keep only the add-ons it offers, and drop extra stops if
+  // it doesn't take them.
+  useEffect(() => {
+    const offered = new Set((selectedService?.addons ?? []).map((a) => a.id));
+    setAddonPicks((prev) => {
+      const next = prev.filter((p) => offered.has(p.serviceAddonId));
+      return next.length === prev.length ? prev : next;
+    });
+    if (selectedService && stopFeeCentsOf(selectedService.addons) == null) {
+      setRoute((prev) =>
+        prev && (prev.stops?.length ?? 0) > 0
+          ? {
+              ...prev,
+              stops: [],
+              miles: null,
+              minutes: null,
+              distanceMiles: null,
+              durationMinutes: null,
+            }
+          : prev,
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedService?.id]);
+
   // The Vehicle step's choices: a partner's own vehicles for a partner
   // booking, otherwise the regular fleet (never a partner's).
   const vehicleOptions = useMemo(() => {
@@ -784,6 +834,8 @@ export default function AdminNewBookingWizard({
           ? toNumber(hoursRequested)
           : null,
       stopCount, // ✅ Add this
+      stopFeeCents: stopFeeCents ?? 0,
+      addonsCents,
       vehicleMinHours: selectedVehicle?.minHours ?? 0,
 
       serviceMinFareCents: selectedService.minFareCents,
@@ -804,6 +856,8 @@ export default function AdminNewBookingWizard({
     durationMinutes,
     hoursRequested,
     route?.stops?.length, // ✅ Add this dependency
+    stopFeeCents,
+    addonsCents,
   ]);
 
   const billableHours =
@@ -920,6 +974,8 @@ export default function AdminNewBookingWizard({
 
       service: false,
       dateTime: false,
+      date: false,
+      time: false,
 
       pickup: false,
       dropoff: false,
@@ -954,6 +1010,9 @@ export default function AdminNewBookingWizard({
     const hasDateTime = Boolean(pickupAtDate) && Boolean(pickupAtTime);
     const dateBlocked = pickupAtDate && blackoutsByYmd[pickupAtDate];
     if (!hasDateTime || dateBlocked) e.dateTime = true;
+    // Which one to outline: Date (missing or blacked out) or Time.
+    if (!pickupAtDate || dateBlocked) e.date = true;
+    if (!pickupAtTime) e.time = true;
 
     if (selectedService) {
       if (
@@ -1053,6 +1112,7 @@ export default function AdminNewBookingWizard({
     if (!tripIsValid()) {
       setAttemptTripNext(true);
       toast.error("Please complete all required fields.");
+      scrollToFirstError();
       setStep(1);
       return null;
     }
@@ -1060,6 +1120,7 @@ export default function AdminNewBookingWizard({
     if (!selectedService) {
       setAttemptTripNext(true);
       toast.error("Please complete all required fields.");
+      scrollToFirstError();
       setStep(1);
       return null;
     }
@@ -1072,6 +1133,7 @@ export default function AdminNewBookingWizard({
         toast.error(
           "Missing route distance. Please re-check the route estimate (miles) before creating the booking.",
         );
+        scrollToFirstError();
         setStep(1);
         return null;
       }
@@ -1080,12 +1142,14 @@ export default function AdminNewBookingWizard({
     if (!vehicleId) {
       setAttemptVehicleNext(true);
       toast.error("Please choose a vehicle category.");
+      scrollToFirstError();
       return null;
     }
 
     if (blackoutsByYmd[pickupAtDate]) {
       setAttemptTripNext(true);
       toast.error("That date is blacked out.");
+      scrollToFirstError();
       setStep(1);
       return null;
     }
@@ -1097,6 +1161,7 @@ export default function AdminNewBookingWizard({
       if (!selectedUser) {
         setAttemptTripNext(true);
         toast.error("Please complete all required fields.");
+        scrollToFirstError();
         setStep(1);
         return null;
       }
@@ -1106,18 +1171,21 @@ export default function AdminNewBookingWizard({
       if (!corporateAccountId) {
         setAttemptTripNext(true);
         toast.error("Please select a corporate account.");
+        scrollToFirstError();
         setStep(1);
         return null;
       }
       if (!corporatePassengerId && !newPassengerMode) {
         setAttemptTripNext(true);
         toast.error("Please select a passenger.");
+        scrollToFirstError();
         setStep(1);
         return null;
       }
       if (newPassengerMode && !newPassengerName.trim()) {
         setAttemptTripNext(true);
         toast.error("Please enter the passenger name.");
+        scrollToFirstError();
         setStep(1);
         return null;
       }
@@ -1130,6 +1198,7 @@ export default function AdminNewBookingWizard({
       if (customerKind === "partner" && !partnerTool) {
         setAttemptTripNext(true);
         toast.error("Please choose a partner.");
+        scrollToFirstError();
         setStep(1);
         return null;
       }
@@ -1142,6 +1211,7 @@ export default function AdminNewBookingWizard({
       ) {
         setAttemptTripNext(true);
         toast.error("Please complete all required fields.");
+        scrollToFirstError();
         setStep(1);
         return null;
       }
@@ -1203,6 +1273,7 @@ export default function AdminNewBookingWizard({
                 : null,
           flightTerminal: flightTerminal || null,
           eventType: eventType || null,
+          addons: addonPicks,
         };
 
         const allLegs = [
@@ -1230,6 +1301,7 @@ export default function AdminNewBookingWizard({
             flightScheduledAt: sl.flightScheduledAt,
             flightTerminal: sl.flightTerminal,
             eventType: sl.eventType,
+            addons: sl.addons ?? [],
           })),
           currentLeg,
         ];
@@ -1294,6 +1366,7 @@ export default function AdminNewBookingWizard({
 
       // ─── Single ride: existing flow ───
       const res = await adminCreateBooking({
+        addons: addonPicks,
         serviceTypeId,
         vehicleId,
         pickupAt: pickupAtIso,
@@ -1412,16 +1485,19 @@ export default function AdminNewBookingWizard({
     if (Object.values(errs).some(Boolean)) {
       setAttemptTripNext(true);
       toast.error("Please complete all required fields.");
+      scrollToFirstError();
       setStep(1);
       return;
     }
     if (!vehicleId) {
       setAttemptVehicleNext(true);
       toast.error("Please choose a vehicle category.");
+      scrollToFirstError();
       return;
     }
     if (!selectedService || !route?.pickup || !route?.dropoff) {
       toast.error("Please complete pickup and dropoff.");
+      scrollToSection("wizard-field-pickup");
       return;
     }
     if (selectedService.pricingStrategy === "POINT_TO_POINT") {
@@ -1493,6 +1569,7 @@ export default function AdminNewBookingWizard({
       flightTerminal: flightTerminal || null,
       eventType: eventType || null,
       estimateCents: displayTotalCents,
+      addons: addonPicks,
     };
 
     setSavedLegs((prev) => [...prev, newLeg]);
@@ -1515,6 +1592,7 @@ export default function AdminNewBookingWizard({
     setFlightScheduledAtDate("");
     setFlightScheduledAtTime("");
     setEventType("");
+    setAddonPicks([]);
     setAttemptTripNext(false);
     setAttemptVehicleNext(false);
     resetCreatedBooking();
@@ -2597,18 +2675,12 @@ export default function AdminNewBookingWizard({
                     </div>
                   ) : null}
 
-                  <label
-                    className={cx(
-                      "cardTitle h5",
-                      tripErrors.dateTime && "redBorder",
-                      // styles.sectionBox,
-                    )}
-                  >
-                    Pickup date & time
-                  </label>
+                  <label className='cardTitle h5'>Pickup date &amp; time</label>
                   <BookingDateTimePicker
                     date={pickupAtDate}
                     time={pickupAtTime}
+                    dateError={Boolean(tripErrors.date)}
+                    timeError={Boolean(tripErrors.time)}
                     onChangeDate={pickDate}
                     onChangeTime={(t) => {
                       resetCreatedBooking();
@@ -2818,34 +2890,36 @@ export default function AdminNewBookingWizard({
                     </div>
                   )}
 
-                  {/* ✅ ADD STOP BUTTON */}
-                  <button
-                    type='button'
-                    onClick={() => {
-                      resetCreatedBooking();
-                      const newStop: RoutePickerStop = {
-                        id: `stop-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-                        address: "",
-                        placeId: "",
-                        location: { lat: 0, lng: 0 },
-                      };
-                      setRoute((prev) => ({
-                        pickup: prev?.pickup ?? null,
-                        dropoff: prev?.dropoff ?? null,
-                        stops: [...(prev?.stops ?? []), newStop],
-                        miles: prev?.miles ?? null,
-                        minutes: prev?.minutes ?? null,
-                        distanceMiles: prev?.distanceMiles ?? null,
-                        durationMinutes: prev?.durationMinutes ?? null,
-                      }));
-                    }}
-                    className={styles.addStopBtnWizard}
-                  >
-                    <span>➕</span> Add a stop
-                    <span className={styles.addStopFeeWizard}>
-                      ({EXTRA_STOP_FEE_LABEL})
-                    </span>
-                  </button>
+                  {/* ✅ ADD STOP BUTTON (only when the service takes stops) */}
+                  {stopFeeCents != null ? (
+                    <button
+                      type='button'
+                      onClick={() => {
+                        resetCreatedBooking();
+                        const newStop: RoutePickerStop = {
+                          id: `stop-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+                          address: "",
+                          placeId: "",
+                          location: { lat: 0, lng: 0 },
+                        };
+                        setRoute((prev) => ({
+                          pickup: prev?.pickup ?? null,
+                          dropoff: prev?.dropoff ?? null,
+                          stops: [...(prev?.stops ?? []), newStop],
+                          miles: prev?.miles ?? null,
+                          minutes: prev?.minutes ?? null,
+                          distanceMiles: prev?.distanceMiles ?? null,
+                          durationMinutes: prev?.durationMinutes ?? null,
+                        }));
+                      }}
+                      className={styles.addStopBtnWizard}
+                    >
+                      <span>➕</span> Add a stop
+                      <span className={styles.addStopFeeWizard}>
+                        (+{formatUsd(stopFeeCents)} per stop)
+                      </span>
+                    </button>
+                  ) : null}
 
                   {/* ✅ Show stop surcharge info */}
                   {(route?.stops?.length ?? 0) > 0 && (
@@ -2856,9 +2930,10 @@ export default function AdminNewBookingWizard({
                       </span>
                       <span className={styles.stopSurchargeAmount}>
                         +$
-                        {(stopSurchargeCents(route?.stops?.length ?? 0) / 100).toFixed(
-                          2,
-                        )}{" "}
+                        {(
+                          ((route?.stops?.length ?? 0) * (stopFeeCents ?? 0)) /
+                          100
+                        ).toFixed(2)}{" "}
                         surcharge
                       </span>
                     </div>
@@ -3048,6 +3123,7 @@ export default function AdminNewBookingWizard({
                       const hasErr = Object.values(errs).some(Boolean);
                       if (hasErr) {
                         toast.error("Please complete all required fields.");
+                        scrollToFirstError();
                         return;
                       }
                       setStep(2);
@@ -3208,6 +3284,16 @@ export default function AdminNewBookingWizard({
                   })}
                 </div>
 
+                <AddonPicker
+                  addons={selectedService?.addons}
+                  picks={addonPicks}
+                  onChange={(next) => {
+                    resetCreatedBooking();
+                    setAddonPicks(next);
+                  }}
+                  allowWaive
+                />
+
                 <div style={{ display: "grid", gap: 8 }}>
                   <div className='cardTitle h5'>
                     Special requests (optional)
@@ -3220,7 +3306,7 @@ export default function AdminNewBookingWizard({
                     }}
                     className='input subheading'
                     style={{ minHeight: 90 }}
-                    placeholder='Child seat, wheelchair needs, extra stops, meet & greet...'
+                    placeholder='Wheelchair needs, anything the driver should know...'
                   />
                 </div>
 
@@ -3265,6 +3351,7 @@ export default function AdminNewBookingWizard({
                       if (!tripIsValid()) {
                         setAttemptTripNext(true);
                         toast.error("Please complete all required fields.");
+                        scrollToFirstError();
                         setStep(1);
                         return;
                       }
@@ -3652,7 +3739,9 @@ export default function AdminNewBookingWizard({
                         ))}
                         <SummaryRow
                           label='Stop surcharge'
-                          value={formatUsd(stopSurchargeCents(route?.stops?.length ?? 0))}
+                          value={formatUsd(
+                            (route?.stops?.length ?? 0) * (stopFeeCents ?? 0),
+                          )}
                         />
                         <SummaryRow
                           label='Est. wait time'
@@ -3665,6 +3754,18 @@ export default function AdminNewBookingWizard({
                       label='Dropoff'
                       value={route?.dropoff?.address ?? "—"}
                     />
+
+                    {addonLines.map((l) => (
+                      <SummaryRow
+                        key={l.serviceAddonId}
+                        label={addonLineLabel(l)}
+                        value={
+                          l.waived
+                            ? `Waived (${formatUsd(l.unitPriceCents * l.quantity)})`
+                            : formatUsd(l.totalPriceCents)
+                        }
+                      />
+                    ))}
 
                     {selectedService?.pricingStrategy === "HOURLY" ? (
                       <>

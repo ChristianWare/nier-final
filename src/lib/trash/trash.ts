@@ -247,7 +247,11 @@ async function buildDiscountCode(id: string): Promise<Built> {
 async function buildService(id: string): Promise<Built> {
   const svc = await db.serviceType.findUnique({
     where: { id },
-    include: { fees: true, airports: { select: { id: true } } },
+    include: {
+      fees: true,
+      addons: true,
+      airports: { select: { id: true } },
+    },
   });
   if (!svc) return { error: "Service not found." };
   const bookings = await db.booking.count({ where: { serviceTypeId: id } });
@@ -256,7 +260,7 @@ async function buildService(id: string): Promise<Built> {
       error: `This service has ${plural(bookings, "booking")}, so it can't be deleted. Turn it off instead.`,
     };
   }
-  const { fees, airports, ...row } = svc as any;
+  const { fees, addons, airports, ...row } = svc as any;
   return {
     kind: "service",
     label: svc.name,
@@ -265,6 +269,7 @@ async function buildService(id: string): Promise<Built> {
       parts: [
         { model: "serviceType", rows: plain([row]) },
         { model: "serviceFee", rows: plain(fees) },
+        { model: "serviceAddon", rows: plain(addons) },
       ],
       links: [
         {

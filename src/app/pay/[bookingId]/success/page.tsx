@@ -8,6 +8,7 @@ import { getCompanySettings } from "../../../../../actions/admin/companySettings
 import InvoiceSection from "@/app/dashboard/trips/[id]/InvoiceSection";
 import type { InvoiceData, InvoiceLineItem } from "@/lib/invoice/types";
 import { formatInvoiceDate, formatTripDateTime } from "@/lib/invoice/types";
+import { addonBreakdownLines, addonsTotalCents } from "@/lib/booking/addons";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -67,6 +68,7 @@ export default async function PaymentSuccessPage({
           stripePaymentIntentId: true,
         },
       },
+      addons: true,
       stops: {
         orderBy: { stopOrder: "asc" },
         select: { address: true, stopOrder: true },
@@ -280,7 +282,12 @@ export default async function PaymentSuccessPage({
     // Single ride invoice
     const stopCount = booking.stops?.length ?? 0;
     const stopSurchargeCents = booking.stopSurchargeCents ?? stopCount * 1500;
-    const baseFareCents = booking.subtotalCents - stopSurchargeCents;
+    const baseFareCents = Math.max(
+      0,
+      booking.subtotalCents -
+        stopSurchargeCents -
+        addonsTotalCents((booking as any).addons),
+    );
 
     const lineItems: InvoiceLineItem[] = [];
 
@@ -291,9 +298,13 @@ export default async function PaymentSuccessPage({
 
     if (stopCount > 0 && stopSurchargeCents > 0) {
       lineItems.push({
-        description: `Extra Stop${stopCount > 1 ? "s" : ""} (${stopCount} × $15.00)`,
+        description: `Extra Stop${stopCount > 1 ? "s" : ""} (${stopCount} × $${(stopSurchargeCents / stopCount / 100).toFixed(2)})`,
         amount: stopSurchargeCents,
       });
+    }
+    // Add-ons (Meet & Greet…), waived ones at $0.
+    for (const l of addonBreakdownLines((booking as any).addons)) {
+      lineItems.push({ description: l.label, amount: l.amountCents });
     }
 
     if (booking.feesCents > 0) {

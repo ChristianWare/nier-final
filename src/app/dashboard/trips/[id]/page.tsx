@@ -34,6 +34,7 @@ import Phone from "@/components/shared/icons/Phone/Phone";
 import Email from "@/components/shared/icons/Email/Email";
 import Plane from "@/components/shared/icons/Plane/Plane";
 import { relativeFromNow } from "@/lib/relativeTime";
+import { addonBreakdownLines, addonsTotalCents } from "@/lib/booking/addons";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -216,6 +217,7 @@ export default async function UserTripDetailPage({
           vehicleUnit: { select: { name: true, plate: true } },
         },
       },
+      addons: true,
       stops: {
         orderBy: { stopOrder: "asc" },
       },
@@ -400,7 +402,12 @@ export default async function UserTripDetailPage({
     const lineItems: InvoiceLineItem[] = [];
 
     // Base fare (subtotal minus stop surcharge)
-    const baseFareCents = booking.subtotalCents - stopSurchargeCents;
+    const baseFareCents = Math.max(
+      0,
+      booking.subtotalCents -
+        stopSurchargeCents -
+        addonsTotalCents((booking as any).addons),
+    );
 
     lineItems.push({
       description: `${booking.serviceType?.name ?? "Transportation"} - ${booking.vehicle?.name ?? "Vehicle"}`,
@@ -410,9 +417,13 @@ export default async function UserTripDetailPage({
     // Stop surcharge
     if (stopCount > 0 && stopSurchargeCents > 0) {
       lineItems.push({
-        description: `Extra Stop${stopCount > 1 ? "s" : ""} (${stopCount} × $15.00)`,
+        description: `Extra Stop${stopCount > 1 ? "s" : ""} (${stopCount} × $${(stopSurchargeCents / stopCount / 100).toFixed(2)})`,
         amount: stopSurchargeCents,
       });
+    }
+    // Add-ons (Meet & Greet…), waived ones at $0.
+    for (const l of addonBreakdownLines((booking as any).addons)) {
+      lineItems.push({ description: l.label, amount: l.amountCents });
     }
 
     // Fees

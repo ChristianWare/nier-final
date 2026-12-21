@@ -3,7 +3,9 @@
 import { evaluateCodeForRides } from "@/lib/discounts/discountCodes";
 import { db } from "@/lib/db";
 import { auth } from "../../auth";
-import { calcQuoteCents, EXTRA_STOP_FEE_CENTS } from "@/lib/pricing/calcQuote";
+import { calcQuoteCents } from "@/lib/pricing/calcQuote";
+import type { AddonPick } from "@/lib/booking/addons";
+import { isExtrasError, resolveRideExtras } from "@/lib/booking/addonsServer";
 import { BookingStatus, ServicePricingStrategy } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { sendAdminNotificationsForBookingEvent } from "@/lib/notifications/queue";
@@ -78,6 +80,8 @@ type CreateBookingRequestInput = {
   partnerTool?: PartnerTool | null;
   /** A discount code the customer applied in the booking tool. */
   discountCode?: string | null;
+  /** Add-ons the customer chose (Meet & Greet…). */
+  addons?: AddonPick[] | null;
 };
 
 function isValidEmail(v: string) {
@@ -176,6 +180,14 @@ export async function createBookingRequest(input: CreateBookingRequestInput) {
   );
   const stopCount = validStops.length;
 
+  // Extra stops and add-ons, priced from the service's settings.
+  const extras = await resolveRideExtras({
+    serviceTypeId: service.id,
+    stopCount,
+    picks: input.addons,
+  });
+  if (isExtrasError(extras)) return { error: extras.error };
+
   // Validate distance for point-to-point
   if (
     service.pricingStrategy === ServicePricingStrategy.POINT_TO_POINT &&
@@ -202,6 +214,8 @@ export async function createBookingRequest(input: CreateBookingRequestInput) {
     durationMinutes,
     hoursRequested,
     stopCount,
+    stopFeeCents: extras.stopFeeCents,
+    addonsCents: extras.addonsCents,
     fees: feesForQuote,
 
     vehicleMinHours: vehicle?.minHours ?? 0,
@@ -220,7 +234,7 @@ export async function createBookingRequest(input: CreateBookingRequestInput) {
   });
 
   // Discount code: checked again here, on the server's own price. It comes
-  // off the ride price only (never fees).
+  // off the ride price and its add-ons (never fees).
   let discountCents = 0;
   let discountCodeId: string | null = null;
   if (input.discountCode?.trim()) {
@@ -253,7 +267,7 @@ export async function createBookingRequest(input: CreateBookingRequestInput) {
     : null;
 
   // Calculate stop surcharge separately for storage
-  const stopSurchargeCents = stopCount * EXTRA_STOP_FEE_CENTS;
+  const stopSurchargeCents = extras.stopSurchargeCents;
 
   // Create booking with stops AND fees
   const booking = await db.booking.create({
@@ -319,6 +333,9 @@ export async function createBookingRequest(input: CreateBookingRequestInput) {
           waitTimeMinutes: 5,
         })),
       },
+
+      // The add-ons chosen, priced.
+      addons: extras.addonsCreate,
 
       // ✅ NEW: Create fee snapshots as nested records
       fees:

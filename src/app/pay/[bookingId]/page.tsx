@@ -8,6 +8,7 @@ import { getStripePublishableKey } from "@/lib/stripe";
 import { getSavedCardForBooking } from "../../../../actions/payments/chargeCardOnFileForCheckout";
 import { getCompanySettings } from "../../../../actions/admin/companySettings";
 import { getAmountDue } from "@/lib/booking/getAmountDue";
+import { addonBreakdownLines } from "@/lib/booking/addons";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
           amountTotalCents: true,
         },
       },
+      addons: { orderBy: { createdAt: "asc" } },
       stops: {
         orderBy: { stopOrder: "asc" },
         select: {
@@ -196,6 +198,7 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
         dropoffAddress={booking.dropoffAddress}
         stops={stops}
         stopSurchargeCents={(booking as any).stopSurchargeCents ?? 0}
+        addons={addonBreakdownLines(booking.addons)}
         baseFareCents={baseFareCents}
         currency={(booking as any).currency ?? "usd"}
         customerName={customerName}

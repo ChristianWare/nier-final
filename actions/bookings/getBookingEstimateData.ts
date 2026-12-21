@@ -5,6 +5,7 @@ import { getCompanySettings } from "../admin/companySettings";
 import { formatInvoiceDate, formatTripDateTime } from "@/lib/invoice/types";
 import type { InvoiceData, InvoiceLineItem } from "@/lib/invoice/types";
 import { EXTRA_STOP_FEE_CENTS, formatUsd } from "@/lib/booking/rules";
+import { addonBreakdownLines, addonsTotalCents } from "@/lib/booking/addons";
 
 function decimalToNumber(val: unknown): number | null {
   if (val == null) return null;
@@ -35,6 +36,7 @@ export async function getBookingEstimateData(
       serviceType: { select: { name: true, pricingStrategy: true } },
       vehicle: { select: { name: true } },
       user: { select: { name: true, email: true, phone: true } },
+      addons: { orderBy: { createdAt: "asc" } },
       stops: {
         orderBy: { stopOrder: "asc" },
         select: { address: true, stopOrder: true },
@@ -175,7 +177,12 @@ export async function getBookingEstimateData(
   // ── Single booking ──
   const stopCount = booking.stops?.length ?? 0;
   const stopSurchargeCents = booking.stopSurchargeCents ?? stopCount * EXTRA_STOP_FEE_CENTS;
-  const baseFareCents = booking.subtotalCents - stopSurchargeCents;
+  const baseFareCents = Math.max(
+    0,
+    booking.subtotalCents -
+      stopSurchargeCents -
+      addonsTotalCents(booking.addons),
+  );
 
   const isHourly = booking.serviceType?.pricingStrategy === "HOURLY";
   const hoursRequested = decimalToNumber(booking.hoursRequested);
@@ -190,9 +197,14 @@ export async function getBookingEstimateData(
 
   if (stopCount > 0 && stopSurchargeCents > 0) {
     lineItems.push({
-      description: `Extra Stop${stopCount > 1 ? "s" : ""} (${stopCount} × ${formatUsd(EXTRA_STOP_FEE_CENTS)})`,
+      description: `Extra Stop${stopCount > 1 ? "s" : ""} (${stopCount} × ${formatUsd(Math.round(stopSurchargeCents / stopCount))})`,
       amount: stopSurchargeCents,
     });
+  }
+
+  // Add-ons (Meet & Greet…), waived ones at $0.
+  for (const l of addonBreakdownLines(booking.addons)) {
+    lineItems.push({ description: l.label, amount: l.amountCents });
   }
 
   if (booking.feesCents > 0) {

@@ -198,7 +198,6 @@
 
 .selected {
   background: var(--black);
-
 }
 
 .selected .dayNum {
@@ -551,4 +550,11 @@
     min-height: 40px;
     padding: 7px;
   }
+}
+
+/* "Date" or "Time" not filled in: outlined in red */
+.labelError {
+  display: inline-block;
+  padding: 0.4rem 1rem;
+  border-radius: 5px;
 }

@@ -43,6 +43,8 @@ type Props = {
   dropoffAddress: string;
   stops: Stop[];
   stopSurchargeCents: number;
+  /** Add-ons chosen (Meet & Greet…), included in the price. */
+  addons?: { label: string; amountCents: number; waived: boolean }[];
   baseFareCents: number;
   currency: string;
   customerName: string;
@@ -203,6 +205,7 @@ export default function CheckoutClient({
   dropoffAddress,
   stops,
   stopSurchargeCents,
+  addons = [],
   baseFareCents,
   currency,
   customerName,
@@ -632,6 +635,17 @@ export default function CheckoutClient({
                       </span>
                     </div>
                   )}
+                  {addons.map((a) => (
+                    <div key={a.label} className={styles.stopsSurchargeNote}>
+                      <span className={styles.stopsSurchargeIcon}>✨</span>
+                      <span>{a.label}</span>
+                      <span className={styles.stopsSurchargeAmount}>
+                        {a.waived
+                          ? "Waived"
+                          : `+${formatMoney(a.amountCents, currency)}`}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -836,6 +850,16 @@ export default function CheckoutClient({
                         </span>
                       </div>
                     )}
+                  {!isBalancePayment &&
+                    !isThisDepositPayment &&
+                    addons.map((a) => (
+                      <div key={a.label} className={styles.priceRow}>
+                        <span className={styles.priceLabel}>{a.label}</span>
+                        <span className={styles.priceValueIncluded}>
+                          {a.waived ? "Waived" : "Included"}
+                        </span>
+                      </div>
+                    ))}
                   <div className={styles.priceRow}>
                     <span className={styles.priceLabel}>Driver Tip</span>
                     <span className={styles.priceValue}>

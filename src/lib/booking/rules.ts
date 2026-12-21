@@ -90,9 +90,8 @@ export const CANCELLATION_FREE_HOURS = 72;
 export const CANCELLATION_POLICY = `Free cancellation up to ${CANCELLATION_FREE_HOURS} hours before pickup.`;
 export const CANCELLATION_POLICY_DETAIL = `Within ${CANCELLATION_FREE_HOURS} hours of pickup, a cancellation fee may apply.`;
 
-/** Meet & greet inside baggage claim is free on airport pickups. */
-export const MEET_AND_GREET_FREE = true;
-export const MEET_AND_GREET_NOTE = "Meet & greet requested (free).";
+// Meet & greet is an add-on with a price, set on the service in the admin
+// (Services → Airport Pickups → Add-ons). See src/lib/booking/addons.ts.
 
 // ─── Ride kinds ─────────────────────────────────────────────────────────────
 
@@ -163,7 +162,7 @@ export function includedFor(kind: RideKind): string[] {
       return [
         "Flight tracking: your pickup adjusts to your actual landing time",
         `Up to ${AIRPORT_FREE_WAIT_MINUTES} minutes of free wait time after your flight lands`,
-        "Curbside pickup, or free meet & greet inside baggage claim",
+        "Curbside pickup at arrivals",
         ...common,
       ];
     case "airportDropoff":

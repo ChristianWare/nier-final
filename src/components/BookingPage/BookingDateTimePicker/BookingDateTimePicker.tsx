@@ -79,6 +79,8 @@ export default function BookingDateTimePicker({
   onVisibleMonthChange,
   timeZone,
   minTime,
+  dateError = false,
+  timeError = false,
 }: {
   date: string;
   time: string;
@@ -89,6 +91,10 @@ export default function BookingDateTimePicker({
   onVisibleMonthChange?: (month: string) => void;
   timeZone: string;
   minTime?: string; // "HH:MM" — if set, options before this time are disabled
+  /** Outline "Date" in red (no date chosen). */
+  dateError?: boolean;
+  /** Outline "Time" in red (no time chosen). */
+  timeError?: boolean;
 }) {
   const todayYMD = useMemo(() => ymdInTz(new Date(), timeZone), [timeZone]);
   const blockedSet = useMemo(() => new Set(blockedDates ?? []), [blockedDates]);
@@ -227,7 +233,11 @@ export default function BookingDateTimePicker({
     <div className={styles.wrap}>
       <div className={styles.header}>
         <div className={`${styles.topRow} underline`}>
-          <label className='h5 bgWhite'>Date</label>
+          <label
+            className={`h5 bgWhite${dateError ? ` redBorder ${styles.labelError}` : ""}`}
+          >
+            Date
+          </label>
         </div>
 
         <div className={styles.controlsRow}>
@@ -340,7 +350,11 @@ export default function BookingDateTimePicker({
       </div>
 
       <div className={styles.timeBlock}>
-        <label className='h5 bgWhite underline'>Time</label>
+        <label
+          className={`h5 bgWhite underline${timeError ? ` redBorder ${styles.labelError}` : ""}`}
+        >
+          Time
+        </label>
 
         <div
           style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}

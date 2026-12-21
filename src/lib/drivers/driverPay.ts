@@ -6,6 +6,8 @@
 //   included) × that percentage.
 // - Tips go to the driver in full. A tip paid for a whole trip is split across
 //   the trip's rides by price.
+// - Add-ons marked "goes to the driver" (Meet & Greet…) are paid in full too:
+//   they're left out of the percentage and added on top.
 // - Pay entered on a ride is never overwritten.
 // - Drivers marked "not paid per ride" (owners, salaried drivers) never get
 //   pay filled in.
@@ -68,6 +70,8 @@ export type PayRide = {
   tipCents: number;
   /** A discount code's amount: drivers are paid on the price before it. */
   codeDiscountCents?: number;
+  /** Add-ons that go to the driver in full (not waived). */
+  driverAddonCents?: number;
   assignment: {
     id: string;
     driverId: string;
@@ -145,10 +149,12 @@ export function planDriverPay(
     else if (payPercent == null) pay = "no_rate";
     else {
       pay = "fill";
-      newPayCents = defaultDriverPayCents(
-        r.totalCents + (r.codeDiscountCents ?? 0),
-        payPercent,
-      );
+      const toDriver = Math.max(0, r.driverAddonCents ?? 0);
+      newPayCents =
+        defaultDriverPayCents(
+          Math.max(0, r.totalCents + (r.codeDiscountCents ?? 0) - toDriver),
+          payPercent,
+        ) + toDriver;
     }
 
     rows.push({
@@ -175,6 +181,7 @@ const RIDE_SELECT = {
   discountCents: true,
   discountCodeId: true,
   payment: { select: { tipCents: true } },
+  addons: { select: { totalPriceCents: true, toDriver: true, waived: true } },
   assignment: {
     select: {
       id: true,
@@ -198,6 +205,7 @@ type RideRow = {
   discountCents?: number | null;
   discountCodeId?: string | null;
   payment: { tipCents: number } | null;
+  addons?: { totalPriceCents: number; toDriver: boolean; waived: boolean }[];
   assignment: {
     id: string;
     driverId: string;
@@ -217,6 +225,9 @@ function toPayRide(r: RideRow): PayRide {
     tripGroupId: r.tripGroupId,
     tipCents: r.payment?.tipCents ?? 0,
     codeDiscountCents: r.discountCodeId ? (r.discountCents ?? 0) : 0,
+    driverAddonCents: (r.addons ?? [])
+      .filter((a) => a.toDriver && !a.waived)
+      .reduce((s, a) => s + Math.max(0, a.totalPriceCents), 0),
     assignment: r.assignment
       ? {
           id: r.assignment.id,

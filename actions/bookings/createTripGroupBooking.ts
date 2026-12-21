@@ -7,7 +7,13 @@
 import { evaluateCodeForRides } from "@/lib/discounts/discountCodes";
 import { db } from "@/lib/db";
 import { auth } from "../../auth";
-import { calcQuoteCents, EXTRA_STOP_FEE_CENTS } from "@/lib/pricing/calcQuote";
+import { calcQuoteCents } from "@/lib/pricing/calcQuote";
+import type { AddonPick } from "@/lib/booking/addons";
+import {
+  isExtrasError,
+  resolveRideExtras,
+  type RideExtras,
+} from "@/lib/booking/addonsServer";
 import { BookingStatus, ServicePricingStrategy } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { sendAdminNotificationsForBookingEvent } from "@/lib/notifications/queue";
@@ -68,6 +74,8 @@ type LegInput = {
   flightGate?: string | null;
 
   eventType?: string | null;
+  /** Add-ons chosen for this ride (Meet & Greet…). */
+  addons?: AddonPick[] | null;
 };
 
 export type CreateTripGroupInput = {
@@ -141,6 +149,7 @@ export async function createTripGroupBooking(input: CreateTripGroupInput) {
     pickupAtDate: Date;
     flightScheduledAt: Date | null;
     stopSurchargeCents: number;
+    extras: RideExtras;
   }> = [];
 
   const { timezone } = await getCompanySettings();
@@ -206,6 +215,16 @@ export async function createTripGroupBooking(input: CreateTripGroupInput) {
     );
     const stopCount = validStops.length;
 
+    // Extra stops and add-ons, priced from the service's settings.
+    const extras = await resolveRideExtras({
+      serviceTypeId: service.id,
+      stopCount,
+      picks: leg.addons,
+    });
+    if (isExtrasError(extras)) {
+      return { error: `${legLabel}: ${extras.error}` };
+    }
+
     if (
       service.pricingStrategy === ServicePricingStrategy.POINT_TO_POINT &&
       (!distanceMiles || distanceMiles <= 0)
@@ -227,6 +246,8 @@ export async function createTripGroupBooking(input: CreateTripGroupInput) {
       durationMinutes,
       hoursRequested,
       stopCount,
+      stopFeeCents: extras.stopFeeCents,
+      addonsCents: extras.addonsCents,
       fees: feesForQuote,
       vehicleMinHours: vehicle?.minHours ?? 0,
       serviceMinHours: service.minHours ?? 0,
@@ -245,7 +266,7 @@ export async function createTripGroupBooking(input: CreateTripGroupInput) {
       ? new Date(leg.flightScheduledAt)
       : null;
 
-    const stopSurchargeCents = stopCount * EXTRA_STOP_FEE_CENTS;
+    const stopSurchargeCents = extras.stopSurchargeCents;
 
     legData.push({
       leg,
@@ -256,6 +277,7 @@ export async function createTripGroupBooking(input: CreateTripGroupInput) {
       pickupAtDate,
       flightScheduledAt,
       stopSurchargeCents,
+      extras,
     });
   }
 
@@ -380,6 +402,8 @@ export async function createTripGroupBooking(input: CreateTripGroupInput) {
               waitTimeMinutes: 5,
             })),
           },
+
+          addons: d.extras.addonsCreate,
 
           fees:
             d.service.fees.length > 0

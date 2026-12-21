@@ -7,6 +7,7 @@ import { auth } from "../../auth";
 import { revalidatePath } from "next/cache";
 import { BookingStatus } from "@prisma/client";
 import { EXTRA_STOP_FEE_CENTS } from "@/lib/booking/rules";
+import { addonsTotalCents } from "@/lib/booking/addons";
 
 async function requireAdmin() {
   const session = await auth();
@@ -46,6 +47,7 @@ export async function updateHoursRequested(formData: FormData): Promise<{
       serviceType: true,
       vehicle: true,
       stops: { select: { id: true } },
+      addons: { select: { totalPriceCents: true } },
       payment: {
         select: { id: true, status: true, amountPaidCents: true },
       },
@@ -84,6 +86,8 @@ export async function updateHoursRequested(formData: FormData): Promise<{
 
   let subtotalCents = rideCharge + serviceBaseFeeCents + stopSurchargeCents;
   if (subtotalCents < serviceMinFareCents) subtotalCents = serviceMinFareCents;
+  // Add-ons stay as booked, on top (see src/lib/pricing/calcQuote.ts).
+  subtotalCents += addonsTotalCents(booking.addons);
 
   const feesCents = booking.feesCents ?? 0;
   const taxesCents = booking.taxesCents ?? 0;

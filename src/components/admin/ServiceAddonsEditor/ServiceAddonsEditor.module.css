@@ -1,0 +1,181 @@
+.wrap {
+  display: grid;
+  gap: 2rem;
+}
+
+.stopRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.6rem;
+  padding: 1.6rem;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--cream);
+}
+
+.check {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 1rem;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.check input {
+  margin-top: 0.2rem;
+  flex-shrink: 0;
+}
+
+.sub {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 1.3rem;
+  color: var(--paragraph);
+}
+
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.fieldLabel {
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--paragraph);
+}
+
+.moneyField {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+
+.moneyField input {
+  width: 11rem;
+}
+
+.listHead {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.list {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.item {
+  display: grid;
+  gap: 1.2rem;
+  padding: 1.6rem;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.itemOff {
+  opacity: 0.6;
+}
+
+.itemGrid {
+  display: grid;
+  grid-template-columns:
+    minmax(16rem, 2fr) minmax(12rem, 1fr) minmax(18rem, 1.6fr)
+    minmax(8rem, 0.6fr);
+  gap: 1.2rem;
+  align-items: end;
+}
+
+.field {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.field input,
+.field select {
+  width: 100%;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.itemFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2rem;
+}
+
+.remove {
+  margin-left: auto;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.addRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.addBtn {
+  padding: 0.8rem 1.4rem;
+  border: 1px dashed var(--stroke);
+  border-radius: 5px;
+  background: var(--white);
+  font-family: inherit;
+  font-size: 1.3rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.addBtn:hover {
+  border-color: var(--black);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.6rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--stroke);
+}
+
+.footer p {
+  max-width: 64rem;
+  margin: 0;
+}
+
+.footer button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (max-width: 900px) {
+  .itemGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .itemGrid {
+    grid-template-columns: 1fr;
+  }
+}

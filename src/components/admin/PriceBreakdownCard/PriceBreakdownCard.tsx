@@ -2,7 +2,7 @@
 
 import styles from "./PriceBreakdownCard.module.css";
 import { ServicePricingStrategy } from "@prisma/client";
-import { EXTRA_STOP_FEE_CENTS, formatUsd } from "@/lib/booking/rules";
+import { formatUsd } from "@/lib/booking/rules";
 
 type Props = {
   pricingStrategy: ServicePricingStrategy;
@@ -26,6 +26,8 @@ type Props = {
   // Stops
   stopCount: number;
   stopSurchargeCents: number;
+  /** Add-ons chosen (Meet & Greet…), waived ones at $0. */
+  addons?: { label: string; amountCents: number; waived: boolean }[];
   // Final total stored on booking
   totalCents: number;
   currency: string;
@@ -152,7 +154,7 @@ function buildBreakdown(props: Props): BreakdownRow[] {
     if (stopCount > 0 && stopSurchargeCents > 0) {
       rows.push({
         label: "Extra stop surcharge",
-        detail: `${stopCount} stop${stopCount > 1 ? "s" : ""} × ${formatUsd(EXTRA_STOP_FEE_CENTS)}`,
+        detail: `${stopCount} stop${stopCount > 1 ? "s" : ""} × ${formatUsd(Math.round(stopSurchargeCents / stopCount))}`,
         cents: stopSurchargeCents,
         highlight: "surcharge",
       });
@@ -212,7 +214,7 @@ function buildBreakdown(props: Props): BreakdownRow[] {
     if (stopCount > 0 && stopSurchargeCents > 0) {
       rows.push({
         label: "Extra stop surcharge",
-        detail: `${stopCount} stop${stopCount > 1 ? "s" : ""} × ${formatUsd(EXTRA_STOP_FEE_CENTS)}`,
+        detail: `${stopCount} stop${stopCount > 1 ? "s" : ""} × ${formatUsd(Math.round(stopSurchargeCents / stopCount))}`,
         cents: stopSurchargeCents,
         highlight: "surcharge",
       });
@@ -228,11 +230,21 @@ function buildBreakdown(props: Props): BreakdownRow[] {
     if (stopCount > 0 && stopSurchargeCents > 0) {
       rows.push({
         label: "Extra stop surcharge",
-        detail: `${stopCount} stop${stopCount > 1 ? "s" : ""} × ${formatUsd(EXTRA_STOP_FEE_CENTS)}`,
+        detail: `${stopCount} stop${stopCount > 1 ? "s" : ""} × ${formatUsd(Math.round(stopSurchargeCents / stopCount))}`,
         cents: stopSurchargeCents,
         highlight: "surcharge",
       });
     }
+  }
+
+  // Add-ons, on top of the ride (and its minimum).
+  for (const a of props.addons ?? []) {
+    rows.push({
+      label: a.label,
+      detail: a.waived ? "Waived on this ride" : "Add-on",
+      cents: a.amountCents,
+      highlight: a.waived ? "zero" : "surcharge",
+    });
   }
 
   return rows;

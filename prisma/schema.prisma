@@ -395,6 +395,10 @@ model ServiceType {
 
   fees ServiceFee[]
 
+  /// Optional extras the customer can choose (Meet & Greet, child seats…)
+  /// and the price of an extra stop. Set on the service in the admin.
+  addons ServiceAddon[]
+
   // Pricing knobs (in cents)
   minFareCents   Int @default(0)
   baseFeeCents   Int @default(0)
@@ -579,6 +583,13 @@ model BookingAddon {
 
   unitPriceCents  Int @default(0)
   totalPriceCents Int @default(0)
+
+  /// The service add-on it was chosen from (kept if that's later deleted).
+  serviceAddonId String?
+  /// Paid to the driver in full (not part of their percentage).
+  toDriver       Boolean @default(false)
+  /// Waived by the admin: shown, but not charged (totalPriceCents is 0).
+  waived         Boolean @default(false)
 
   notes String? @db.Text
 
@@ -823,6 +834,33 @@ model CompanySettings {
   stripeSecretKeyEncrypted     String? @db.Text // AES-256-GCM encrypted
   stripePublishableKey         String? // Safe to store in plaintext
   stripeWebhookSecretEncrypted String? @db.Text // AES-256-GCM encrypted
+}
+
+/// An extra a customer can choose on a service (Meet & Greet, a child
+/// seat…), or, with type EXTRA_STOP, the price of each extra stop (a
+/// service without one doesn't take extra stops).
+model ServiceAddon {
+  id            String      @id @default(cuid())
+  serviceTypeId String
+  serviceType   ServiceType @relation(fields: [serviceTypeId], references: [id], onDelete: Cascade)
+
+  type        AddonType
+  label       String
+  description String?
+  priceCents  Int
+  /// Charged per item, with a quantity (child seats); else once per ride.
+  perItem     Boolean @default(false)
+  maxQuantity Int     @default(1)
+  /// Goes to the driver in full rather than into their percentage.
+  toDriver    Boolean @default(false)
+
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([serviceTypeId])
 }
 
 model ServiceFee {

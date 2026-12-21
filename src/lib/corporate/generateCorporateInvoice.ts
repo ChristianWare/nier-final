@@ -3,6 +3,9 @@ import { db } from "@/lib/db";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { getCompanySettings } from "../../../actions/admin/companySettings";
+import { addonBreakdownLines } from "@/lib/booking/addons";
+
+const formatUsdCents = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 /* ─────────────────────────────────────────────
    Types
@@ -170,6 +173,16 @@ export async function generateCorporateInvoice(
         corporateAccount: true,
         payment: { select: { status: true } },
         tripGroup: { select: { paymentStatus: true } },
+        addons: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            type: true,
+            label: true,
+            quantity: true,
+            totalPriceCents: true,
+            waived: true,
+          },
+        },
       },
     });
 
@@ -224,7 +237,15 @@ export async function generateCorporateInvoice(
 
     // ─── 4. Build line item description ───
     const { timezone: companyTz } = await getCompanySettings();
-    const description = buildLineItemDescription(booking, companyTz);
+    // The ride's add-ons are in its price; name them on the line.
+    const addonNote = addonBreakdownLines(booking.addons)
+      .map((l) =>
+        l.waived ? l.label : `${l.label} ${formatUsdCents(l.amountCents)}`,
+      )
+      .join(", ");
+    const description =
+      buildLineItemDescription(booking, companyTz) +
+      (addonNote ? ` (incl. ${addonNote})` : "");
 
     // ─── 5. Create invoice + line item + event in a transaction ───
     const invoice = await db.$transaction(async (tx) => {
