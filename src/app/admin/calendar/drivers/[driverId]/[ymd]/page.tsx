@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Image from "next/image";
@@ -452,9 +453,11 @@ export default async function AdminCalendarDriverDayPage(props: {
                           style={{ position: "absolute", inset: 0, zIndex: 5 }}
                         />
                         <div className={styles.pickupMeta}>
+<StatusTip status={b.status} paid={statusDisplay === "Payment received"}>
                           <span className={`badge badge_${statusTone}`}>
                             {statusDisplay}
                           </span>
+</StatusTip>
                         </div>
                       </td>
 

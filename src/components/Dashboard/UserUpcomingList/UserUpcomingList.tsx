@@ -2,6 +2,7 @@
 // the date, time, route, service and status. Shown only when there are
 // some.
 
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import Link from "next/link";
 import Arrow from "@/components/shared/icons/Arrow/Arrow";
 import { shortPlace } from "@/lib/shortPlace";
@@ -87,11 +88,13 @@ export default function UserUpcomingList({ items, timeZone }: Props) {
                 </span>
               </span>
               <span className={styles.side}>
+<StatusTip status={t.status} audience="rider">
                 <span
                   className={`badge badge_${STATUS_TONE[t.status] ?? "neutral"}`}
                 >
                   {STATUS_TEXT[t.status] ?? t.status.replace(/_/g, " ")}
                 </span>
+</StatusTip>
                 <Arrow className={styles.chevron} aria-hidden='true' />
               </span>
             </Link>

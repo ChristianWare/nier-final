@@ -9,7 +9,13 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import type { PaymentTagInfo, StatusBadgeInfo } from "@/lib/booking/rideBadges";
+import {
+  paymentStatusTip,
+  statusTip,
+  type PaymentTagInfo,
+  type StatusBadgeInfo,
+  type TipAudience,
+} from "@/lib/booking/rideBadges";
 import styles from "./RideBadges.module.css";
 
 const STATUS_CLASS: Record<StatusBadgeInfo["tone"], string> = {
@@ -22,6 +28,37 @@ const STATUS_CLASS: Record<StatusBadgeInfo["tone"], string> = {
   lost: "badge_neutral",
   draft: `badge_neutral ${styles.tone_draft}`,
 };
+
+/** Wrap any status badge so hovering (or tapping) it explains the status.
+ *  Pages keep their own badge styles; this only adds the explanation. */
+export function StatusTip({
+  status,
+  audience = "admin",
+  paid = false,
+  children,
+}: {
+  status: string;
+  audience?: TipAudience;
+  /** The badge says "Paid" / "Payment received" for a booked ride. */
+  paid?: boolean;
+  children: ReactNode;
+}) {
+  const text = paid
+    ? `Paid. ${statusTip(status === "PENDING_PAYMENT" ? "CONFIRMED" : status, audience)}`
+    : statusTip(status, audience);
+  return <Tip text={text}>{children}</Tip>;
+}
+
+/** The same for a payment record's status (Paid, Pending, Failed…). */
+export function PaymentStatusTip({
+  status,
+  children,
+}: {
+  status: string;
+  children: ReactNode;
+}) {
+  return <Tip text={paymentStatusTip(status)}>{children}</Tip>;
+}
 
 /** The classes for a status badge of this tone (the status key uses them). */
 export function statusBadgeClass(tone: StatusBadgeInfo["tone"]) {

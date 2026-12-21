@@ -5,6 +5,7 @@
  * (account details, statistics, roles, card on file) and the recent
  * bookings / assignments tables.
  */
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -421,11 +422,13 @@ export function PersonRecent({ data }: { data: PersonDetail }) {
                               zIndex: 5,
                             }}
                           />
+<StatusTip status={b.status}>
                           <span
                             className={`badge badge_${tz.badgeTone(b.status)}`}
                           >
                             {tz.statusLabel(b.status)}
                           </span>
+</StatusTip>
                         </td>
                         <td
                           className={styles.td}
@@ -578,11 +581,13 @@ export function PersonRecent({ data }: { data: PersonDetail }) {
                               zIndex: 5,
                             }}
                           />
+<StatusTip status={b.status}>
                           <span
                             className={`badge badge_${tz.badgeTone(b.status)}`}
                           >
                             {tz.statusLabel(b.status)}
                           </span>
+</StatusTip>
                         </td>
                         <td
                           className={styles.td}

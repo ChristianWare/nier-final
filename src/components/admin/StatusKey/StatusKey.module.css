@@ -1,62 +1,57 @@
-/* Quiet by default: one thin row of small badges */
+/* Quiet by default: one thin bar */
 .key {
   margin: 0 0 1.6rem;
   border: 1px solid var(--stroke);
   border-radius: 10px;
   background: var(--white);
+  overflow: hidden;
 }
 
-.row {
+.head {
   display: flex;
   align-items: center;
   gap: 1.2rem;
-  padding: 0.9rem 1.4rem;
+  width: 100%;
+  padding: 1.1rem 1.6rem;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .title {
-  flex-shrink: 0;
   font-size: 1.1rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--black);
+}
+
+.hint {
+  margin-right: auto;
+  font-size: 1.3rem;
   color: var(--black400, #7f7f7f);
-}
-
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  min-width: 0;
-  flex: 1;
-}
-
-/* The badges here are a touch smaller than in the lists */
-.badges :global(.badge),
-.item :global(.badge) {
-  font-size: 1rem;
-  padding: 0.25rem 0.8rem;
-  white-space: nowrap;
 }
 
 .toggle {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  flex-shrink: 0;
-  padding: 0.4rem 0;
-  border: none;
-  background: none;
-  font-family: inherit;
   font-size: 1.3rem;
   font-weight: 600;
   color: var(--paragraph);
   text-decoration: underline;
   text-underline-offset: 3px;
-  cursor: pointer;
 }
 
-.toggle:hover {
+.head:hover .toggle {
   color: var(--black);
+}
+
+.head:focus-visible {
+  outline: 2px solid var(--black);
+  outline-offset: -2px;
 }
 
 .chevron {
@@ -67,66 +62,88 @@
   transform: rotate(180deg);
 }
 
-/* What they mean */
-.details {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr));
-  gap: 1.6rem 2.4rem;
-  padding: 1.4rem;
-  border-top: 1px solid var(--stroke);
+/* The table: one status per row */
+.body {
+  padding: 0 1.6rem 1.6rem;
 }
 
-.groupTitle {
-  margin-bottom: 0.8rem;
+.table {
+  width: 100%;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+
+.table thead th {
+  padding: 1rem 1.6rem;
+  background: var(--cream);
   font-size: 1.1rem;
   font-weight: 700;
   letter-spacing: 0.06em;
+  text-align: left;
   text-transform: uppercase;
   color: var(--black400, #7f7f7f);
 }
 
-.list {
-  display: grid;
-  gap: 0.8rem;
-  margin: 0;
+.groupRow th {
+  padding: 1.2rem 1.6rem 0.8rem;
+  border-top: 1px solid var(--stroke);
+  background: #faf9f7;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--black);
 }
 
-.item {
-  display: grid;
-  grid-template-columns: 16rem 1fr;
-  align-items: baseline;
-  gap: 1rem;
-}
-
-.item dt {
-  margin: 0;
-}
-
-.item dd {
-  margin: 0;
-  font-size: 1.3rem;
-  line-height: 1.4;
+.table td {
+  padding: 1.2rem 1.6rem;
+  border-top: 1px solid var(--stroke);
+  font-size: 1.4rem;
+  line-height: 1.45;
   color: var(--paragraph);
+  vertical-align: middle;
+}
+
+.colBadge {
+  width: 22rem;
+}
+
+.colBadge :global(.badge) {
+  white-space: nowrap;
 }
 
 .note {
-  margin: 1rem 0 0;
-  font-size: 1.2rem;
-  line-height: 1.45;
+  margin: 1.2rem 0 0;
+  font-size: 1.3rem;
+  line-height: 1.5;
   color: var(--paragraph);
 }
 
 @media (max-width: 768px) {
-  .row {
-    flex-wrap: wrap;
-  }
-
-  /* On a phone the row of badges would be long: it's in the details */
-  .badges {
+  .hint {
     display: none;
   }
 
   .title {
     margin-right: auto;
+  }
+
+  .body {
+    padding: 0 1rem 1.2rem;
+  }
+
+  .table td,
+  .table thead th,
+  .groupRow th {
+    padding-left: 1.2rem;
+    padding-right: 1.2rem;
+  }
+
+  .colBadge {
+    width: 15rem;
   }
 }

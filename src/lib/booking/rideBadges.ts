@@ -181,3 +181,56 @@ export function paymentTag(p: PaymentInput): PaymentTagInfo | null {
         : `Nothing has been paid on ${what} yet.`,
   };
 }
+
+// ── Hover explanations everywhere a status shows ─────────────────────────────
+
+/** Who's reading: the admin, the rider (or their company), or the driver. */
+export type TipAudience = "admin" | "rider" | "driver";
+
+const RIDER_TIPS: Partial<Record<BookingStatus, string>> = {
+  DRAFT: "Not sent yet. The booking wasn't finished.",
+  PENDING_REVIEW: "We have your request and are reviewing it.",
+  PENDING_PAYMENT: "Approved. Pay to confirm your ride.",
+  CONFIRMED: "Booked and on the schedule. A driver will be assigned.",
+  ASSIGNED: "Booked, and your driver is assigned.",
+  EN_ROUTE: "Your driver is on the way to the pickup.",
+  ARRIVED: "Your driver is at the pickup.",
+  IN_PROGRESS: "Your ride is underway.",
+  COMPLETED: "Your ride is done.",
+  DECLINED: "We weren't able to take this request.",
+  NO_SHOW: "The driver waited, but no one came to the pickup.",
+};
+
+const DRIVER_TIPS: Partial<Record<BookingStatus, string>> = {
+  PENDING_PAYMENT: "Approved, but the customer hasn't paid yet.",
+  CONFIRMED: "Booked and on the schedule.",
+  ASSIGNED: "Booked, and assigned to you.",
+  COMPLETED: "The ride is done and your pay is recorded.",
+};
+
+/** What a ride's status means, for whoever is reading it. */
+export function statusTip(
+  status: BookingStatus | string,
+  audience: TipAudience = "admin",
+): string {
+  const s = status as BookingStatus;
+  if (audience === "rider" && RIDER_TIPS[s]) return RIDER_TIPS[s]!;
+  if (audience === "driver" && DRIVER_TIPS[s]) return DRIVER_TIPS[s]!;
+  return STATUS[s]?.tip ?? "";
+}
+
+const PAYMENT_STATUS_TIPS: Record<PaymentStatus, string> = {
+  NONE: "Nothing has been paid yet.",
+  PENDING: "A payment was started but hasn't gone through yet.",
+  PAID: "Paid in full.",
+  PARTIALLY_PAID:
+    "Part has been paid, like a deposit. There's still a balance.",
+  FAILED: "The payment didn't go through. Nothing was charged.",
+  REFUNDED: "The payment was refunded in full.",
+  PARTIALLY_REFUNDED: "Part of the payment was refunded.",
+};
+
+/** What a payment record's status means (Paid, Pending, Failed…). */
+export function paymentStatusTip(status: PaymentStatus | string): string {
+  return PAYMENT_STATUS_TIPS[status as PaymentStatus] ?? "";
+}

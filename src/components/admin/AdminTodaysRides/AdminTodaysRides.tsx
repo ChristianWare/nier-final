@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import Calendar from "@/components/shared/icons/Calendar/Calendar";
 import styles from "./AdminTodaysRides.module.css";
 import Link from "next/link";
@@ -325,11 +326,13 @@ export default function AdminTodaysRides({
                         tabIndex={-1}
                       />
                       <div className={styles.cellInner}>
+<StatusTip status={b.status}>
                         <span
                           className={`${styles.badge} ${styles[`badge_${statusClass}`]}`}
                         >
                           {prettyStatus(b.status)}
                         </span>
+</StatusTip>
                       </div>
                     </td>
 

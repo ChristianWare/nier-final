@@ -1,9 +1,9 @@
 "use client";
 
-// A slim "Status key" above the bookings list and the dashboard tabs: every
-// status badge in a row, and "What they mean" opens a short explanation of
-// each, plus the payment tags. Closed by default so the bookings stay the
-// focus; it remembers being opened in this browser.
+// A slim "Status key" bar above the bookings list and the dashboard tabs.
+// Show opens a table: each status, one per row, with what it means, then the
+// payment tags. Closed by default so the bookings stay the focus; it
+// remembers being opened in this browser.
 
 import { useEffect, useState } from "react";
 import type { BookingStatus } from "@prisma/client";
@@ -122,25 +122,16 @@ export default function StatusKey() {
 
   return (
     <section className={styles.key} aria-label='Status key'>
-      <div className={styles.row}>
+      <button
+        type='button'
+        className={styles.head}
+        aria-expanded={open}
+        onClick={toggle}
+      >
         <span className={styles.title}>Status key</span>
-        <div className={styles.badges}>
-          {GROUPS.flatMap((g) => g.items).map(({ status }) => {
-            const b = statusBadge(status);
-            return (
-              <span key={status} className={statusBadgeClass(b.tone)}>
-                {b.label}
-              </span>
-            );
-          })}
-        </div>
-        <button
-          type='button'
-          className={styles.toggle}
-          aria-expanded={open}
-          onClick={toggle}
-        >
-          {open ? "Hide" : "What they mean"}
+        <span className={styles.hint}>What each badge means</span>
+        <span className={styles.toggle}>
+          {open ? "Hide" : "Show"}
           <svg
             width='12'
             height='12'
@@ -155,49 +146,64 @@ export default function StatusKey() {
           >
             <polyline points='6 9 12 15 18 9' />
           </svg>
-        </button>
-      </div>
+        </span>
+      </button>
 
       {open ? (
-        <div className={styles.details}>
-          {GROUPS.map((g) => (
-            <div key={g.title} className={styles.group}>
-              <div className={styles.groupTitle}>{g.title}</div>
-              <dl className={styles.list}>
+        <div className={styles.body}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope='col' className={styles.colBadge}>
+                  Status
+                </th>
+                <th scope='col'>What it means</th>
+              </tr>
+            </thead>
+            {GROUPS.map((g) => (
+              <tbody key={g.title}>
+                <tr className={styles.groupRow}>
+                  <th scope='colgroup' colSpan={2}>
+                    {g.title}
+                  </th>
+                </tr>
                 {g.items.map(({ status, meaning }) => {
                   const b = statusBadge(status);
                   return (
-                    <div key={status} className={styles.item}>
-                      <dt>
+                    <tr key={status}>
+                      <td className={styles.colBadge}>
                         <span className={statusBadgeClass(b.tone)}>
                           {b.label}
                         </span>
-                      </dt>
-                      <dd>{meaning}</dd>
-                    </div>
+                      </td>
+                      <td>{meaning}</td>
+                    </tr>
                   );
                 })}
-              </dl>
-            </div>
-          ))}
-          <div className={styles.group}>
-            <div className={styles.groupTitle}>Payment tags</div>
-            <dl className={styles.list}>
+              </tbody>
+            ))}
+            <tbody>
+              <tr className={styles.groupRow}>
+                <th scope='colgroup' colSpan={2}>
+                  Payment tags
+                </th>
+              </tr>
               {PAYMENT.map((p) => (
-                <div key={p.tone} className={styles.item}>
-                  <dt>
+                <tr key={p.tone}>
+                  <td className={styles.colBadge}>
                     <span className={paymentTagClass(p.tone)}>{p.label}</span>
-                  </dt>
-                  <dd>{p.meaning}</dd>
-                </div>
+                  </td>
+                  <td>{p.meaning}</td>
+                </tr>
               ))}
-            </dl>
-            <p className={styles.note}>
-              A ride has a status and a payment tag. The status is where the
-              ride is; the tag is its money. So a ride can be Paid and still
-              Confirmed, or Driver assigned and Unpaid.
-            </p>
-          </div>
+            </tbody>
+          </table>
+          <p className={styles.note}>
+            Every ride has a status and a payment tag. The status is where the
+            ride is; the tag is its money. So a ride can be Paid and still
+            Confirmed, or Driver assigned and Unpaid. Hover over (or tap) any
+            badge on the site to see what it means.
+          </p>
         </div>
       ) : null}
     </section>

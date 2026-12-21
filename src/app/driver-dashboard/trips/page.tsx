@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import styles from "./DriverTripsPage.module.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -738,9 +739,11 @@ export default async function DriverTripsPage({
                           style={{ position: "absolute", inset: 0, zIndex: 5 }}
                         />
                         <div className={styles.pickupMeta}>
+<StatusTip status={b.status} audience="driver">
                           <span className={`badge badge_${tone}`}>
                             {statusLabel(b.status as BookingStatus)}
                           </span>
+</StatusTip>
                         </div>
                       </td>
 

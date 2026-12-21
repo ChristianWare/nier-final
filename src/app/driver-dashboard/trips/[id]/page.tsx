@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { BookingStatus } from "@prisma/client";
@@ -312,11 +313,13 @@ export default async function DriverTripDetailPage({
         <div className={styles.summary}>
           <div className={styles.summaryTags}>
             {rel ? <span className={styles.relPill}>{rel}</span> : null}
+<StatusTip status={currentStatus} audience="driver">
             <span
               className={`badge badge_${STATUS_TONE[currentStatus] ?? "neutral"}`}
             >
               {statusLabel}
             </span>
+</StatusTip>
           </div>
           <h1 className={styles.summaryTime}>{pickupTime}</h1>
           <p className={styles.summaryDate}>{pickupDate}</p>

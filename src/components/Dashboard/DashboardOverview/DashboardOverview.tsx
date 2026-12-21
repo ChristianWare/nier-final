@@ -1,3 +1,7 @@
+import {
+  PaymentStatusTip,
+  StatusTip,
+} from "@/components/admin/RideBadges/RideBadges";
 import styles from "./DashboardOverview.module.css";
 import Link from "next/link";
 import { BookingStatus, PaymentStatus } from "@prisma/client";
@@ -146,9 +150,11 @@ export default function DashboardOverview({
           <header className={styles.cardTop}>
             <h2 className={`cardTitle h4`}>Next trip details</h2>
             {nextTrip ? (
+<StatusTip status={nextTrip.status} audience="rider">
               <span className={`badge badge_${badgeTone(nextTrip.status)}`}>
                 {statusLabel(nextTrip.status)}
               </span>
+</StatusTip>
             ) : null}
           </header>
 
@@ -222,9 +228,11 @@ export default function DashboardOverview({
                   <div className='val'>
                     {moneyFromCents(nextTrip.totalCents, nextTrip.currency)}
                     {nextTrip.payment ? (
+<PaymentStatusTip status={nextTrip.payment.status}>
                       <span className={styles.pill}>
                         {paymentLabel(nextTrip.payment.status)}
                       </span>
+</PaymentStatusTip>
                     ) : null}
                   </div>
                 </div>
@@ -297,9 +305,11 @@ export default function DashboardOverview({
               {recentActivity.map((evt) => (
                 <li key={evt.id} className={styles.activityItem}>
                   <div className={styles.activityLeft}>
+<StatusTip status={evt.status} audience="rider">
                     <span className={`badge badge_${badgeTone(evt.status)}`}>
                       {statusLabel(evt.status)}
                     </span>
+</StatusTip>
                     <div className='miniNote'>
                       {formatDateTime(evt.createdAt)} • Trip:{" "}
                       {formatDateTime(evt.booking.pickupAt)}

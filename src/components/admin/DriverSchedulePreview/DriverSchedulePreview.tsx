@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import Calendar from "@/components/shared/icons/Calendar/Calendar";
 import styles from "./DriverSchedulePreview.module.css";
 import { useEffect, useState } from "react";
@@ -306,11 +307,13 @@ export default function DriverSchedulePreview({
                     </span>
                   </div>
                   <div className={styles.tripMeta}>
+<StatusTip status={trip.status}>
                     <span
                       className={`${styles.tripStatus} ${styles[`status_${trip.status}`]}`}
                     >
                       {statusLabel(trip.status)}
                     </span>
+</StatusTip>
                     {trip.durationMinutes && (
                       <span className={styles.tripDuration}>
                         ~{trip.durationMinutes} min

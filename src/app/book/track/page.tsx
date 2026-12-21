@@ -1,4 +1,5 @@
 // src/app/book/track/page.tsx
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import styles from "./Track.module.css";
 import Nav from "@/components/shared/Nav/Nav";
 import LayoutWrapper from "@/components/shared/LayoutWrapper";
@@ -279,11 +280,13 @@ export default async function TrackPage({
               </span>
             </div>
 
+<StatusTip status={status} audience="rider">
             <div
               className={`${styles.statusBadge} ${styles[`status_${statusDisplay.tone}`]}`}
             >
               {statusDisplay.label}
             </div>
+</StatusTip>
 
             {statusDisplay.message && (
               <p className={styles.statusMessage}>{statusDisplay.message}</p>

@@ -1,3 +1,4 @@
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import Link from "next/link";
 import styles from "./TripGroupCard.module.css";
 
@@ -142,7 +143,9 @@ export default function TripGroupCard({
                   {truncate(leg.pickupAddress)} → {truncate(leg.dropoffAddress)}
                 </div>
                 <div className={styles.legMeta}>
+<StatusTip status={leg.status}>
                   {statusBadge(leg.status)}
+</StatusTip>
                   {leg.priceApproved ? (
                     <span className={styles.priceApproved}>
                       ✅ ${centsToUsd(leg.totalCents)}

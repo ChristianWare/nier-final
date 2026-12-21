@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import RouteDot from "@/components/shared/RouteDot/RouteDot";
 import Appointments from "@/components/shared/icons/Appointments/Appointments";
 import styles from "./CorporateBookings.module.css";
@@ -882,9 +883,18 @@ export default async function CorporateBookingsPage({
                           style={{ position: "absolute", inset: 0, zIndex: 5 }}
                         />
                         <div className={styles.pickupMeta}>
+                          <StatusTip
+                            status={b.status}
+                            audience='rider'
+                            paid={
+                              isPaid &&
+                              (b.status === "CONFIRMED" ||
+                                b.status === "PENDING_PAYMENT")
+                            }>
                           <span className={`badge badge_${displayTone}`}>
                             {displayStatus}
                           </span>
+</StatusTip>
                         </div>
                       </td>
 

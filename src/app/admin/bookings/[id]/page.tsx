@@ -1,5 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // src/app/admin/bookings/[id]/page.tsx
+import {
+  paymentStatusTip,
+  statusBadge,
+  statusTip,
+} from "@/lib/booking/rideBadges";
+import { Tip } from "@/components/admin/RideBadges/RideBadges";
 import RemindersSent from "./RemindersSent";
 import styles from "./AdminBookingDetailPage.module.css";
 import { getStripePublishableKey } from "@/lib/stripe";
@@ -682,6 +688,19 @@ export default async function AdminBookingDetailPage({
     : currentStatusIsPaidConfirmed
       ? "good"
       : badgeTone(currentStatus);
+
+  // What the two badges mean, on hover.
+  const currentStatusTip = isPartiallyPaid
+    ? `${paymentStatusTip("PARTIALLY_PAID")} ${statusBadge(currentStatus).label}: ${statusTip(currentStatus)}`
+    : currentStatusIsPaidConfirmed
+      ? `Paid. ${statusTip(currentStatus === "PENDING_PAYMENT" ? "CONFIRMED" : currentStatus)}`
+      : statusTip(currentStatus);
+  const paymentStatusTipText = isCorporateBooking
+    ? "Billed to the company on its invoice."
+    : paymentStatusTip(
+        (isGroupBooking ? groupPaymentStatus : booking.payment?.status) ??
+          "NONE",
+      );
 
   const paymentStatusDisplay = isCorporateBooking
     ? {
@@ -1987,11 +2006,13 @@ export default async function AdminBookingDetailPage({
                         gap: "6px",
                       }}
                     >
+                      <Tip text={currentStatusTip}>
                       <span
                         className={`badge badge_${currentStatusTone} ${styles.badge}`}
                       >
                         {currentStatusLabel}
                       </span>
+                      </Tip>
                       {isTrashed && (
                         <span className={`badge badge_bad ${styles.badge}`}>
                           In Trash
@@ -2050,9 +2071,11 @@ export default async function AdminBookingDetailPage({
                   <div style={{ marginTop: 30 }}>
                     <div className='emptyTitle'>Total Payment Due:</div>
                     <div className={styles.paymentInfo}>
+                      <Tip text={paymentStatusTipText}>
                       <span className={`emptySmall ${styles.badge}`}>
                         {paymentStatusDisplay.label}
                       </span>
+                      </Tip>
                       {(isGroupBooking ? groupTotalCents : booking.totalCents) >
                         0 && (
                         <span className={styles.paymentAmount}>

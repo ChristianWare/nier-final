@@ -1,6 +1,10 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // src/app/dashboard/trips/[id]/page.tsx
+import {
+  PaymentStatusTip,
+  StatusTip,
+} from "@/components/admin/RideBadges/RideBadges";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -486,13 +490,17 @@ export default async function UserTripDetailPage({
         <div className={styles.summary}>
           <div className={styles.summaryTags}>
             {rel ? <span className={styles.relPill}>{rel}</span> : null}
+<StatusTip status={currentStatus} audience="rider" paid={currentStatusIsPaidConfirmed}>
             <span className={`badge badge_${currentStatusTone}`}>
               {currentStatusLabel}
             </span>
+</StatusTip>
             {booking.totalCents > 0 ? (
+<PaymentStatusTip status={booking.payment?.status ?? "NONE"}>
               <span className={`badge badge_${paymentStatusDisplay.tone}`}>
                 {paymentStatusDisplay.label}
               </span>
+</PaymentStatusTip>
             ) : null}
           </div>
           <h1 className={styles.summaryTime}>{pickupTime}</h1>

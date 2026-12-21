@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import FilterSelect from "@/components/shared/FilterSelect/FilterSelect";
 import styles from "./Adminupcomingrides.module.css";
 import Link from "next/link";
@@ -377,11 +378,13 @@ export default function AdminUpcomingRides({
                             tabIndex={-1}
                           />
                           <div className={styles.cellInner}>
+<StatusTip status={b.status}>
                             <span
                               className={`${styles.badge} ${styles[`badge_${tone}`]}`}
                             >
                               {prettyStatus(b.status)}
                             </span>
+</StatusTip>
                           </div>
                         </td>
 

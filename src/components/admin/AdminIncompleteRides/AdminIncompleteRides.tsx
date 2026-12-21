@@ -9,7 +9,10 @@ import Modal from "@/components/shared/Modal/Modal";
 import BulkConfirmModal from "@/components/admin/BulkConfirmModal/BulkConfirmModal";
 import FilterSelect from "@/components/shared/FilterSelect/FilterSelect";
 import ListPager, { usePaged } from "@/components/admin/ListPager/ListPager";
-import { PaymentTag } from "@/components/admin/RideBadges/RideBadges";
+import {
+  StatusTip,
+  PaymentTag,
+} from "@/components/admin/RideBadges/RideBadges";
 import { statusBadge, type PaymentTagInfo } from "@/lib/booking/rideBadges";
 import { updateBookingStatus } from "../../../../actions/admin/bookings";
 import { markRidesComplete } from "../../../../actions/admin/bulkCompleteRides";
@@ -310,11 +313,13 @@ export default function AdminIncompleteRides({
                       <div
                         className={`${styles.cellInner} ${styles.statusStack}`}
                       >
+<StatusTip status={b.status}>
                         <span
                           className={`${styles.badge} ${styles[`badge_${tone}`]}`}
                         >
                           {statusBadge(b.status).label}
                         </span>
+</StatusTip>
                         {b.payment ? <PaymentTag payment={b.payment} /> : null}
                       </div>
                     </td>

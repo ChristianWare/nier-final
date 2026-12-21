@@ -3,6 +3,7 @@
 // chauffeur is assigned), the flight, and what it costs. Then View trip,
 // Pay now when payment is due, Add to calendar and Call dispatch.
 
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import Button from "@/components/shared/Button/Button";
 import AddressLines from "@/components/shared/AddressLines/AddressLines";
 import AddToCalendar from "@/components/Dashboard/AddToCalendar/AddToCalendar";
@@ -115,11 +116,13 @@ export default function UserNextTrip({
         </h2>
         <div className={styles.tags}>
           <span className={styles.timePill}>{relativeFromNow(pickupAt)}</span>
+<StatusTip status={trip.status} audience="rider">
           <span
             className={`badge badge_${STATUS_TONE[trip.status] ?? "neutral"}`}
           >
             {STATUS_TEXT[trip.status] ?? trip.status.replace(/_/g, " ")}
           </span>
+</StatusTip>
         </div>
       </header>
 

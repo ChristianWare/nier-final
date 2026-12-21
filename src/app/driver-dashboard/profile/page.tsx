@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import styles from "./DriverProfilePage.module.css";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -417,11 +418,13 @@ export default async function DriverProfilePage() {
                               zIndex: 5,
                             }}
                           />
+<StatusTip status={b.status} audience="driver">
                           <span
                             className={`badge badge_${badgeTone(b.status)}`}
                           >
                             {statusLabel(b.status)}
                           </span>
+</StatusTip>
                         </td>
                         <td
                           className={styles.td}

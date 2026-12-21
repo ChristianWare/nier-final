@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import styles from "./CorporateAccountDetailPage.module.css";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -754,11 +755,13 @@ export default async function CorporateAccountDetailPage({
                                   zIndex: 5,
                                 }}
                               />
+<StatusTip status={b.status}>
                               <span
                                 className={`badge badge_${bookingBadgeTone(b.status)}`}
                               >
                                 {statusLabel(b.status)}
                               </span>
+</StatusTip>
                             </td>
                             <td
                               className={styles.td}

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { PaymentStatusTip } from "@/components/admin/RideBadges/RideBadges";
 import styles from "./PaymentsPage.module.css";
 import { auth } from "../../../../auth";
 import { redirect } from "next/navigation";
@@ -420,9 +421,11 @@ export default async function DashboardPaymentsPage({
                           tabIndex={-1}
                           style={{ position: "absolute", inset: 0, zIndex: 5 }}
                         />
+<PaymentStatusTip status={p.status}>
                         <span className={`badge ${statusBadgeClass(p.status)}`}>
                           {statusLabel(p.status)}
                         </span>
+</PaymentStatusTip>
                       </td>
 
                       {/* Actions */}

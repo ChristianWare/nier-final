@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
+import { StatusTip } from "@/components/admin/RideBadges/RideBadges";
 import styles from "./DriverTripsSnapshot.module.css";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -238,9 +239,11 @@ export default function DriverTripsSnapshot({
               <li key={trip.id} className={styles.row}>
                 <div className={styles.left}>
                   <div className={styles.tripHeader}>
+<StatusTip status={trip.status} audience="driver">
                     <span className={`badge badge_${statusTone(trip.status)}`}>
                       {statusLabel(trip.status)}
                     </span>
+</StatusTip>
                     <span className={styles.tripTime}>
                       {showDate
                         ? formatDateTime(trip.pickupAt, timeZone)
