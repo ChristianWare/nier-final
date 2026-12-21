@@ -322,8 +322,9 @@ export default function AssignBookingForm({
               setErrors((prev) => ({ ...prev, driver: false }));
             }}
           >
-            <option value='' disabled>
-              Select driver
+            {/* Pickable, so a driver can be cleared again before saving */}
+            <option value=''>
+              {selectedDriverId ? "No driver" : "Select driver"}
             </option>
             {drivers.map((d) => (
               <option key={d.id} value={d.id}>
@@ -360,8 +361,8 @@ export default function AssignBookingForm({
               setErrors((prev) => ({ ...prev, vehicle: false }));
             }}
           >
-            <option value='' disabled>
-              Select vehicle
+            <option value=''>
+              {selectedVehicleUnitId ? "No vehicle" : "Select vehicle"}
             </option>
             {vehicleUnits.some((u) => u.isMatchingCategory) && (
               <optgroup label='Matching Category'>
