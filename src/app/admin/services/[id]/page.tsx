@@ -15,6 +15,7 @@ import Button from "@/components/shared/Button/Button";
 import DirtyFormProvider from "@/components/shared/DirtyFormProvider/DirtyFormProvider";
 import VehicleUsageChart from "@/components/admin/VehicleUsageChart/VehicleUsageChart";
 import ServiceAddonsEditor from "@/components/admin/ServiceAddonsEditor/ServiceAddonsEditor";
+import DeleteServiceCard from "@/components/admin/DeleteServiceCard/DeleteServiceCard";
 import { getCompanySettings } from "../../../../../actions/admin/companySettings";
 import * as tz from "@/lib/timezone";
 
@@ -634,7 +635,6 @@ export default async function EditServicePage({
                 service={service}
                 airports={airports}
                 onUpdate={updateAction}
-                onDelete={deleteAction}
               />
             </div>
           </div>
@@ -656,6 +656,22 @@ export default async function EditServicePage({
                 serviceName={serviceRaw.name}
                 isHourly={serviceRaw.pricingStrategy === "HOURLY"}
                 initial={serviceRaw.addons}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Danger zone: last on the page */}
+        <div className={styles.sectionii} id='danger-zone'>
+          <div className={styles.sectionHeader}>
+            <h2 className='cardTitle h4'>Danger zone</h2>
+            <p className='miniNote'>Remove this service</p>
+          </div>
+          <div className={styles.card}>
+            <div className={styles.cardBody}>
+              <DeleteServiceCard
+                serviceName={serviceRaw.name}
+                onDelete={deleteAction}
               />
             </div>
           </div>

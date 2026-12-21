@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { slugify } from "@/lib/slugify";
-import Modal from "@/components/shared/Modal/Modal";
 import Button from "@/components/shared/Button/Button";
 import { useDirtyForm } from "@/components/shared/DirtyFormProvider/DirtyFormProvider";
 
@@ -56,7 +55,6 @@ type Props = {
   service: ServiceTypeDTO;
   airports: AirportDTO[];
   onUpdate: (formData: FormData) => Promise<ActionResult>;
-  onDelete: () => Promise<ActionResult>;
 };
 
 function centsToDollarsInput(cents: number) {
@@ -75,7 +73,6 @@ export default function EditServiceForm({
   service,
   airports,
   onUpdate,
-  onDelete,
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -103,7 +100,6 @@ export default function EditServiceForm({
   const [sortOrder, setSortOrder] = useState(String(service.sortOrder ?? 0));
   const [active, setActive] = useState(service.active);
   const [fees, setFees] = useState<FeeUI[]>(initialFees(service.fees));
-  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const showAirportConfig = airportLeg !== "NONE";
   const showMinHours = pricingStrategy === "HOURLY";
@@ -251,21 +247,6 @@ export default function EditServiceForm({
 
   function removeFee(id: string) {
     setFees((prev) => prev.filter((fee) => fee.id !== id));
-  }
-
-  /* ── Delete ── */
-  function runDelete() {
-    startTransition(async () => {
-      const res = await onDelete();
-      if (res?.error) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success("Service moved to the Trash · Restore it within 30 days");
-      setConfirmOpen(false);
-      router.push("/admin/services");
-      router.refresh();
-    });
   }
 
   /* ── Section action buttons ── */
@@ -653,63 +634,6 @@ export default function EditServiceForm({
 
         {renderActions()}
       </div>
-      {/* Danger zone — always visible below actions */}
-      <div className={styles.dangerZone}>
-        <div style={{ display: "grid", gap: 10 }}>
-          <div className='cardTitle h5'>Danger zone</div>
-          <div className='miniNote'>
-            Moves this service to the Trash (restore it within 30 days). A
-            service with bookings can only be turned off.
-          </div>
-          <div className={styles.btnContainer}>
-            <button
-              type='button'
-              className='dangerBtn'
-              onClick={() => setConfirmOpen(true)}
-              disabled={isPending}
-            >
-              Delete service
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <Modal
-        isOpen={confirmOpen}
-        onClose={() => {
-          if (isPending) return;
-          setConfirmOpen(false);
-        }}
-      >
-        <div className={styles.modalContent}>
-          <div className='cardTitle h5'>Delete this service?</div>
-
-          <p className='paragraph'>
-            The service goes to the <strong>Trash</strong> and out of your
-            booking flow. You can restore it from there within 30 days.
-          </p>
-
-          <div className={styles.modalActions}>
-            <button
-              type='button'
-              className='primaryBtn'
-              onClick={() => setConfirmOpen(false)}
-              disabled={isPending}
-            >
-              Cancel
-            </button>
-
-            <button
-              type='button'
-              className='dangerBtn'
-              onClick={runDelete}
-              disabled={isPending}
-            >
-              {isPending ? "Moving..." : "Move to Trash"}
-            </button>
-          </div>
-        </div>
-      </Modal>
     </>
   );
 }
