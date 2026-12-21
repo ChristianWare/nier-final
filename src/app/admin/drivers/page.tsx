@@ -18,6 +18,8 @@ import BookingsTimeControls from "../bookings/BookingsTimeControls";
 import DriverPerformanceSection from "../reports/DriverPerformanceSection";
 import FillMissingPay, { type MissingPayRow } from "./FillMissingPay";
 import styles from "./AdminDriversPage.module.css";
+import userStyles from "../users/[id]/UserDetailPage.module.css";
+import Image from "next/image";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -59,6 +61,14 @@ const MONTH_OPTIONS = [
 ].map((label, i) => ({ v: String(i + 1).padStart(2, "0"), label }));
 
 type SP = Record<string, string | undefined>;
+
+const initialsOf = (name: string) =>
+  name
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
 
 /** Soonest document expiry: what to show in the list. */
 function documentsStatus(
@@ -134,6 +144,7 @@ export default async function AdminDriversPage({
         name: true,
         email: true,
         phone: true,
+        image: true,
         driverProfile: {
           select: {
             payPercent: true,
@@ -166,6 +177,28 @@ export default async function AdminDriversPage({
   const notClosedOut = rides
     .filter((r) => isNotClosedOut(r, todayStart))
     .sort((a, b) => a.pickupAt.getTime() - b.pickupAt.getTime());
+  const NOT_CLOSED_PER_PAGE = 10;
+  const notClosedPages = Math.max(
+    1,
+    Math.ceil(notClosedOut.length / NOT_CLOSED_PER_PAGE),
+  );
+  const npageRaw = Number(sp.npage);
+  const notClosedPage = Number.isFinite(npageRaw)
+    ? Math.min(Math.max(1, Math.floor(npageRaw)), notClosedPages)
+    : 1;
+  const notClosedShown = notClosedOut.slice(
+    (notClosedPage - 1) * NOT_CLOSED_PER_PAGE,
+    notClosedPage * NOT_CLOSED_PER_PAGE,
+  );
+  const notClosedHref = (n: number) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) {
+      if (typeof v === "string" && k !== "npage") q.set(k, v);
+    }
+    if (n > 1) q.set("npage", String(n));
+    const qs = q.toString();
+    return `/admin/drivers${qs ? `?${qs}` : ""}#not-closed-out`;
+  };
 
   // Completed rides of per-ride drivers with no pay recorded.
   const missingIds = rides
@@ -202,7 +235,8 @@ export default async function AdminDriversPage({
           <Button
             href='/admin/drivers/new'
             text='New driver'
-            btnType='blackReg'
+            btnType='green'
+            plus
           />
         </div>
         <p className={styles.subcopy}>
@@ -210,6 +244,105 @@ export default async function AdminDriversPage({
           driver&apos;s rate on the ride&apos;s full price, and tips go to the
           driver in full.
         </p>
+      </header>
+
+      {/* 1. Everyone with the Driver role */}
+      <div className={`${userStyles.card} ${styles.spaced}`}>
+        <div className={userStyles.cardHeader}>
+          <h2 className='cardTitle h4'>All Drivers</h2>
+          <span className='miniNote'>
+            Everyone with the Driver role. Add one with{" "}
+            <Link href='/admin/drivers/new'>New driver</Link>, or give someone
+            who already has an account the Driver role on the{" "}
+            <Link href='/admin/users'>Users</Link> page.
+          </span>
+        </div>
+        <div className={userStyles.cardBody}>
+          {roster.length === 0 ? (
+            <div className={styles.emptyTitle}>No drivers yet</div>
+          ) : (
+            <div className={styles.plainTable}>
+              <table className={styles.table}>
+                <thead>
+                  <tr className={styles.theadRow}>
+                    <th className={styles.th}>Driver</th>
+                    <th className={styles.th}>Phone</th>
+                    <th className={`${styles.th} ${styles.num}`}>Pay rate</th>
+                    <th className={styles.th}>Next ride</th>
+                    <th className={styles.th}>Documents</th>
+                    <th className={styles.th}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {roster.map((d) => {
+                    const p = d.driverProfile;
+                    const next = d.driverAssignments[0]?.booking;
+                    const docs = documentsStatus(p, now);
+                    return (
+                      <tr key={d.id} className={styles.tr}>
+                        <td className={styles.td}>
+                          <div className={styles.driverCell}>
+                            {d.image ? (
+                              <Image
+                                src={d.image}
+                                alt=''
+                                width={80}
+                                height={80}
+                                className={styles.avatar}
+                              />
+                            ) : (
+                              <span
+                                className={`${styles.avatar} ${styles.avatarInitials}`}
+                                aria-hidden='true'
+                              >
+                                {initialsOf(d.name?.trim() || d.email)}
+                              </span>
+                            )}
+                            <div>
+                              <Link href={`/admin/drivers/${d.id}`}>
+                                <strong>{d.name?.trim() || d.email}</strong>
+                              </Link>
+                              <div className='miniNote'>{d.email}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className={styles.td}>{d.phone ?? "—"}</td>
+                        <td className={`${styles.td} ${styles.num}`}>
+                          {p && !p.paidPerRide
+                            ? "Not per ride"
+                            : p?.payPercent == null
+                              ? "Not set"
+                              : `${p.payPercent}%`}
+                        </td>
+                        <td className={styles.td}>
+                          {next ? (
+                            <Link href={`/admin/bookings/${next.id}`}>
+                              {tz.formatDateTime(next.pickupAt, timezone)}
+                            </Link>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td className={styles.td}>
+                          <span className={styles[`doc_${docs.tone}`]}>
+                            {docs.text}
+                          </span>
+                        </td>
+                        <td className={styles.td}>
+                          {p?.active === false ? "Inactive" : "Active"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 2. Reports for the chosen period */}
+      <div className={`${styles.periodControls} ${styles.spaced}`}>
         <BookingsTimeControls
           activeRange={range}
           basis={basis}
@@ -223,7 +356,7 @@ export default async function AdminDriversPage({
           to={toYmd}
           rangeLabel={rangeLabel}
         />
-      </header>
+      </div>
 
       {notClosedOut.length > 0 || missingRows.length > 0 ? (
         <div className={styles.attention} id='missing-pay'>
@@ -264,154 +397,108 @@ export default async function AdminDriversPage({
         linkToDrivers
       />
 
+      {/* 3. Past rides still open (10 a page) */}
       {notClosedOut.length > 0 ? (
-        <div className={styles.block} id='not-closed-out'>
-          <div className={styles.blockHead}>
-            <h2 className='cardTitle h5'>Rides not closed out</h2>
+        <div
+          className={`${userStyles.card} ${styles.spaced}`}
+          id='not-closed-out'
+        >
+          <div className={userStyles.cardHeader}>
+            <h2 className='cardTitle h4'>Rides Not Closed Out</h2>
             <span className='miniNote'>
               Rides before today that were never marked completed, cancelled or
               no-show. Open each one to update its status.
             </span>
           </div>
-          <div className={styles.tableCard}>
-            <table className={styles.table}>
-              <thead>
-                <tr className={styles.theadRow}>
-                  <th className={styles.th}>Pickup</th>
-                  <th className={styles.th}>Customer</th>
-                  <th className={styles.th}>Driver</th>
-                  <th className={styles.th}>Service</th>
-                  <th className={styles.th}>Status</th>
-                  <th className={`${styles.th} ${styles.num}`}>Amount</th>
-                  <th
-                    className={`${styles.th} ${styles.num}`}
-                    aria-label='Details'
-                  />
-                </tr>
-              </thead>
-              <tbody>
-                {notClosedOut.map((r) => (
-                  <tr key={r.id} className={styles.tr}>
-                    <td className={styles.td}>
-                      <div className={styles.dateCell}>
-                        {formatMdy(r.pickupAt, timezone)}
-                      </div>
-                      <div className='miniNote'>
-                        {formatClock(r.pickupAt, timezone)}
-                      </div>
-                    </td>
-                    <td className={styles.td}>
-                      <strong>{r.customerName ?? "Customer"}</strong>
-                    </td>
-                    <td className={styles.td}>
-                      {r.driver ? (
-                        <strong>{r.driver.name || r.driver.email}</strong>
-                      ) : (
-                        <span className={styles.muted}>Unassigned</span>
-                      )}
-                    </td>
-                    <td className={styles.td}>{r.serviceName ?? "—"}</td>
-                    <td className={styles.td}>
-                      <RideBadges
-                        status={statusBadge(r.status)}
-                        payment={paymentTag({
-                          status: r.status,
-                          paymentStatus: r.ridePaymentStatus ?? null,
-                          trip: r.trip ?? null,
-                        })}
-                      />
-                    </td>
-                    <td className={`${styles.td} ${styles.num}`}>
-                      {tz.formatMoney(r.totalCents, "USD")}
-                    </td>
-                    <td className={`${styles.td} ${styles.num}`}>
-                      <Button
-                        href={`/admin/bookings/${r.id}`}
-                        text='More details'
-                        btnType='blackReg'
-                      />
-                    </td>
+          <div className={userStyles.cardBody}>
+            <div className={styles.plainTable}>
+              <table className={styles.table}>
+                <thead>
+                  <tr className={styles.theadRow}>
+                    <th className={styles.th}>Pickup</th>
+                    <th className={styles.th}>Customer</th>
+                    <th className={styles.th}>Driver</th>
+                    <th className={styles.th}>Service</th>
+                    <th className={styles.th}>Status</th>
+                    <th className={`${styles.th} ${styles.num}`}>Amount</th>
+                    <th
+                      className={`${styles.th} ${styles.num}`}
+                      aria-label='Details'
+                    />
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {notClosedShown.map((r) => (
+                    <tr key={r.id} className={styles.tr}>
+                      <td className={styles.td}>
+                        <div className={styles.dateCell}>
+                          {formatMdy(r.pickupAt, timezone)}
+                        </div>
+                        <div className='miniNote'>
+                          {formatClock(r.pickupAt, timezone)}
+                        </div>
+                      </td>
+                      <td className={styles.td}>
+                        <strong>{r.customerName ?? "Customer"}</strong>
+                      </td>
+                      <td className={styles.td}>
+                        {r.driver ? (
+                          <strong>{r.driver.name || r.driver.email}</strong>
+                        ) : (
+                          <span className={styles.muted}>Unassigned</span>
+                        )}
+                      </td>
+                      <td className={styles.td}>{r.serviceName ?? "—"}</td>
+                      <td className={styles.td}>
+                        <RideBadges
+                          status={statusBadge(r.status)}
+                          payment={paymentTag({
+                            status: r.status,
+                            paymentStatus: r.ridePaymentStatus ?? null,
+                            trip: r.trip ?? null,
+                          })}
+                        />
+                      </td>
+                      <td className={`${styles.td} ${styles.num}`}>
+                        {tz.formatMoney(r.totalCents, "USD")}
+                      </td>
+                      <td className={`${styles.td} ${styles.num}`}>
+                        <Button
+                          href={`/admin/bookings/${r.id}`}
+                          text='More details'
+                          btnType='blackReg'
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {notClosedPages > 1 ? (
+              <nav className={styles.pager} aria-label='Rides not closed out'>
+                {notClosedPage > 1 ? (
+                  <Link href={notClosedHref(notClosedPage - 1)} className='tab'>
+                    Prev
+                  </Link>
+                ) : (
+                  <span className={`tab ${styles.pagerOff}`}>Prev</span>
+                )}
+                <span className='miniNote'>
+                  Page {notClosedPage} of {notClosedPages} ·{" "}
+                  {notClosedOut.length} rides
+                </span>
+                {notClosedPage < notClosedPages ? (
+                  <Link href={notClosedHref(notClosedPage + 1)} className='tab'>
+                    Next
+                  </Link>
+                ) : (
+                  <span className={`tab ${styles.pagerOff}`}>Next</span>
+                )}
+              </nav>
+            ) : null}
           </div>
         </div>
       ) : null}
-
-      <div className={styles.block}>
-        <div className={styles.blockHead}>
-          <h2 className='cardTitle h5'>All drivers</h2>
-          <span className='miniNote'>
-            Everyone with the Driver role. Add one with{" "}
-            <Link href='/admin/drivers/new'>New driver</Link>, or give someone
-            who already has an account the Driver role on the{" "}
-            <Link href='/admin/users'>Users</Link> page.
-          </span>
-        </div>
-        {roster.length === 0 ? (
-          <div className={styles.emptyCard}>
-            <div className={styles.emptyTitle}>No drivers yet</div>
-          </div>
-        ) : (
-          <div className={styles.tableCard}>
-            <table className={styles.table}>
-              <thead>
-                <tr className={styles.theadRow}>
-                  <th className={styles.th}>Driver</th>
-                  <th className={styles.th}>Phone</th>
-                  <th className={`${styles.th} ${styles.num}`}>Pay rate</th>
-                  <th className={styles.th}>Next ride</th>
-                  <th className={styles.th}>Documents</th>
-                  <th className={styles.th}>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {roster.map((d) => {
-                  const p = d.driverProfile;
-                  const next = d.driverAssignments[0]?.booking;
-                  const docs = documentsStatus(p, now);
-                  return (
-                    <tr key={d.id} className={styles.tr}>
-                      <td className={styles.td}>
-                        <Link href={`/admin/drivers/${d.id}`}>
-                          <strong>{d.name?.trim() || d.email}</strong>
-                        </Link>
-                        <div className='miniNote'>{d.email}</div>
-                      </td>
-                      <td className={styles.td}>{d.phone ?? "—"}</td>
-                      <td className={`${styles.td} ${styles.num}`}>
-                        {p && !p.paidPerRide
-                          ? "Not per ride"
-                          : p?.payPercent == null
-                            ? "Not set"
-                            : `${p.payPercent}%`}
-                      </td>
-                      <td className={styles.td}>
-                        {next ? (
-                          <Link href={`/admin/bookings/${next.id}`}>
-                            {tz.formatDateTime(next.pickupAt, timezone)}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className={styles.td}>
-                        <span className={styles[`doc_${docs.tone}`]}>
-                          {docs.text}
-                        </span>
-                      </td>
-                      <td className={styles.td}>
-                        {p?.active === false ? "Inactive" : "Active"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
     </section>
   );
 }
