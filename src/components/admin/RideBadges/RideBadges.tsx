@@ -23,6 +23,16 @@ const STATUS_CLASS: Record<StatusBadgeInfo["tone"], string> = {
   draft: `badge_neutral ${styles.tone_draft}`,
 };
 
+/** The classes for a status badge of this tone (the status key uses them). */
+export function statusBadgeClass(tone: StatusBadgeInfo["tone"]) {
+  return `badge ${STATUS_CLASS[tone]}`;
+}
+
+/** The classes for a payment tag of this tone. */
+export function paymentTagClass(tone: PaymentTagInfo["tone"]) {
+  return `${styles.tag} ${styles[`tag_${tone}`]}`;
+}
+
 /** Just the payment tag (Paid, Unpaid…), explained on hover or tap. */
 export function PaymentTag({ payment }: { payment: PaymentTagInfo }) {
   return (

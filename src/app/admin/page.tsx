@@ -40,6 +40,7 @@ import AdminIncompleteRides, {
   IncompleteRideItem,
 } from "@/components/admin/AdminIncompleteRides/AdminIncompleteRides";
 import AdminDashboardTabs from "@/components/admin/AdminDashboardTabs/AdminDashboardTabs";
+import StatusKey from "@/components/admin/StatusKey/StatusKey";
 import AdminInvoicesSnapshot, {
   AdminInvoiceItem,
 } from "@/components/admin/AdminInvoicesSnapshot/AdminInvoicesSnapshot";
@@ -2035,6 +2036,7 @@ export default async function AdminHome({
         <AdminQuickActions />
       </div> */}
 
+      <StatusKey />
       <AdminDashboardTabs
         // ── Counts for tab badges ──
         // Booking requests: only pending review items are truly actionable

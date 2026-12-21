@@ -10,7 +10,7 @@ import BulkConfirmModal from "@/components/admin/BulkConfirmModal/BulkConfirmMod
 import FilterSelect from "@/components/shared/FilterSelect/FilterSelect";
 import ListPager, { usePaged } from "@/components/admin/ListPager/ListPager";
 import { PaymentTag } from "@/components/admin/RideBadges/RideBadges";
-import type { PaymentTagInfo } from "@/lib/booking/rideBadges";
+import { statusBadge, type PaymentTagInfo } from "@/lib/booking/rideBadges";
 import { updateBookingStatus } from "../../../../actions/admin/bookings";
 import { markRidesComplete } from "../../../../actions/admin/bulkCompleteRides";
 
@@ -71,14 +71,6 @@ function overdueLabel(pickupAtIso: string, durationMinutes: number | null) {
   }
   const days = Math.round(overdueHours / 24);
   return `${days}d overdue`;
-}
-
-function prettyStatus(s: string) {
-  const parts = String(s).split("_").filter(Boolean);
-  if (!parts.length) return String(s);
-  return parts
-    .map((p) => p.slice(0, 1).toUpperCase() + p.slice(1).toLowerCase())
-    .join(" ");
 }
 
 function statusTone(s: string): "neutral" | "warning" | "danger" {
@@ -321,7 +313,7 @@ export default function AdminIncompleteRides({
                         <span
                           className={`${styles.badge} ${styles[`badge_${tone}`]}`}
                         >
-                          {prettyStatus(b.status)}
+                          {statusBadge(b.status).label}
                         </span>
                         {b.payment ? <PaymentTag payment={b.payment} /> : null}
                       </div>

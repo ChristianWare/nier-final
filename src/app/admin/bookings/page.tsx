@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { paymentTag, statusBadge } from "@/lib/booking/rideBadges";
+import StatusKey from "@/components/admin/StatusKey/StatusKey";
 import RideBadges from "@/components/admin/RideBadges/RideBadges";
 import styles from "./BookingsPage.module.css";
 import Link from "next/link";
@@ -961,6 +962,7 @@ export default async function AdminBookingsPage({
           />
         </div>
       ) : null}
+      <StatusKey />
       <Pagination
         totalCount={totalCount}
         page={safePage}

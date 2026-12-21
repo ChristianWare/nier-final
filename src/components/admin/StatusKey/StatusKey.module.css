@@ -1,0 +1,132 @@
+/* Quiet by default: one thin row of small badges */
+.key {
+  margin: 0 0 1.6rem;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0.9rem 1.4rem;
+}
+
+.title {
+  flex-shrink: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--black400, #7f7f7f);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  flex: 1;
+}
+
+/* The badges here are a touch smaller than in the lists */
+.badges :global(.badge),
+.item :global(.badge) {
+  font-size: 1rem;
+  padding: 0.25rem 0.8rem;
+  white-space: nowrap;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 0.4rem 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--paragraph);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: var(--black);
+}
+
+.chevron {
+  transition: transform 0.15s ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+/* What they mean */
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr));
+  gap: 1.6rem 2.4rem;
+  padding: 1.4rem;
+  border-top: 1px solid var(--stroke);
+}
+
+.groupTitle {
+  margin-bottom: 0.8rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--black400, #7f7f7f);
+}
+
+.list {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 16rem 1fr;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.item dt {
+  margin: 0;
+}
+
+.item dd {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.4;
+  color: var(--paragraph);
+}
+
+.note {
+  margin: 1rem 0 0;
+  font-size: 1.2rem;
+  line-height: 1.45;
+  color: var(--paragraph);
+}
+
+@media (max-width: 768px) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  /* On a phone the row of badges would be long: it's in the details */
+  .badges {
+    display: none;
+  }
+
+  .title {
+    margin-right: auto;
+  }
+}

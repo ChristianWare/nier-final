@@ -12,6 +12,7 @@ import {
 } from "@/lib/email/sendPaymentConfirmationEmail";
 import { finalizeInvoicePaid } from "@/lib/invoice/finalizeInvoicePaid";
 import { formatDueDate } from "@/lib/booking/dueDates";
+import { statusAfterPayment } from "@/lib/booking/statusAfterPayment";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -105,6 +106,7 @@ async function finalizePaid(args: {
         currency: true,
         subtotalCents: true,
         totalCents: true,
+        assignment: { select: { id: true } },
       },
     });
 
@@ -216,8 +218,12 @@ async function finalizePaid(args: {
       (previouslyPaidCents === 0 || booking.status === "PENDING_PAYMENT");
 
     if (shouldUpdateStatus) {
-      // Deposit payments still confirm the booking — a deposit is enough to hold the ride
-      const nextStatus: BookingStatus = "CONFIRMED";
+      // Deposit payments still confirm the booking — a deposit is enough to
+      // hold the ride. With a driver on it, it's "Driver assigned".
+      const nextStatus: BookingStatus = statusAfterPayment(
+        booking.status,
+        Boolean(booking.assignment),
+      );
 
       await tx.booking.update({
         where: { id: bookingId },
@@ -290,6 +296,7 @@ async function finalizePaid(args: {
               subtotalCents: true,
               currency: true,
               status: true,
+              assignment: { select: { id: true } },
               payment: {
                 select: {
                   id: true,
@@ -344,14 +351,19 @@ async function finalizePaid(args: {
             if (sibling.id === bookingId) continue; // Already handled in main tx
 
             try {
-              const confirmNow = upgradableStatuses.includes(
-                sibling.status as BookingStatus,
+              // Confirmed, or "Driver assigned" when it has a driver.
+              const next = statusAfterPayment(
+                sibling.status,
+                Boolean(sibling.assignment),
               );
+              const confirmNow =
+                upgradableStatuses.includes(sibling.status as BookingStatus) ||
+                (sibling.status === "CONFIRMED" && next === "ASSIGNED");
 
               if (confirmNow) {
                 await db.booking.update({
                   where: { id: sibling.id },
-                  data: { status: "CONFIRMED" },
+                  data: { status: next },
                 });
               }
 
@@ -361,7 +373,7 @@ async function finalizePaid(args: {
                   // A ride that is already past "confirmed" (in progress,
                   // completed, cancelled...) keeps the status it has.
                   status: confirmNow
-                    ? "CONFIRMED"
+                    ? next
                     : (sibling.status as BookingStatus),
                   eventType: "PAYMENT_RECEIVED",
                   metadata: {
