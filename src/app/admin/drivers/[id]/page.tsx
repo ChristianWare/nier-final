@@ -29,6 +29,8 @@ import {
 import DeleteUserDangerZoneClient from "../../users/[id]/DeleteUserDangerZoneClient";
 import AdminPhotoUpload from "@/components/admin/Adminphotoupload/Adminphotoupload";
 import DefaultProfileImg from "../../../../../public/images/areas/mesaii.jpg";
+import AdminDriversCalendarPanel from "@/components/admin/AdminDriversCalendarPanel/AdminDriversCalendarPanel";
+import { startOfNextMonth } from "@/app/admin/lib/phxDates";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,6 +82,16 @@ const NEEDS_DRIVER_SKIP: BookingStatus[] = [
   "DRAFT",
 ];
 const NEEDS_DRIVER_PER_PAGE = 10;
+const RIDES_PER_PAGE = 10;
+// Same rules as the admin calendar (Calendar → Driver Schedules).
+const CALENDAR_SKIP: BookingStatus[] = ["CANCELLED", "NO_SHOW", "REFUNDED"];
+const CALENDAR_UPCOMING: BookingStatus[] = [
+  "CONFIRMED",
+  "ASSIGNED",
+  "EN_ROUTE",
+  "ARRIVED",
+  "IN_PROGRESS",
+];
 
 const initialsOf = (name: string) =>
   name
@@ -149,36 +161,54 @@ export default async function AdminDriverPage({
   const thisYear = tz.toLocalParts(now, timezone).y;
   const years = Array.from({ length: 6 }, (_, i) => String(thisYear - 4 + i));
 
-  const [rides, upcoming] = await Promise.all([
+  // This month's schedule (the calendar's Prev / Next load other months).
+  const calMonthStart = tz.startOfMonth(now, timezone);
+  const calMonthEnd = startOfNextMonth(calMonthStart, timezone);
+  const [rides, calMonth, calTotal, calUpcoming] = await Promise.all([
     loadReportRides({
       dateField: basis === "created" ? "createdAt" : "pickupAt",
       window: win ?? null,
       driverId: id,
     }),
-    db.booking.findMany({
+    db.assignment.findMany({
       where: {
-        assignment: { driverId: id },
-        pickupAt: { gte: now },
-        status: { notIn: CALLED_OFF },
+        driverId: id,
+        booking: {
+          pickupAt: { gte: calMonthStart, lt: calMonthEnd },
+          status: { notIn: CALENDAR_SKIP },
+        },
       },
-      orderBy: { pickupAt: "asc" },
-      take: 10,
-      select: {
-        id: true,
-        pickupAt: true,
-        status: true,
-        pickupAddress: true,
-        dropoffAddress: true,
-        serviceType: { select: { name: true } },
-        payment: { select: { status: true } },
-        tripGroup: { select: { paymentStatus: true, amountPaidCents: true } },
+      select: { booking: { select: { pickupAt: true } } },
+    }),
+    db.assignment.count({
+      where: { driverId: id, booking: { status: { notIn: CALENDAR_SKIP } } },
+    }),
+    db.assignment.count({
+      where: {
+        driverId: id,
+        booking: { pickupAt: { gte: now }, status: { in: CALENDAR_UPCOMING } },
       },
     }),
   ]);
+  const calCounts: Record<string, number> = {};
+  for (const a of calMonth) {
+    const k = tz.formatIsoDate(a.booking.pickupAt, timezone);
+    calCounts[k] = (calCounts[k] ?? 0) + 1;
+  }
 
   const stats = driverStats(rides, now, todayStart)[0];
   const sorted = [...rides].sort(
     (a, b) => b.pickupAt.getTime() - a.pickupAt.getTime(),
+  );
+  // Rides & pay: 10 a page. "page" is reset by the period controls.
+  const ridePages = Math.max(1, Math.ceil(sorted.length / RIDES_PER_PAGE));
+  const ridePageRaw = Number(sp.page);
+  const ridePage = Number.isFinite(ridePageRaw)
+    ? Math.min(Math.max(1, Math.floor(ridePageRaw)), ridePages)
+    : 1;
+  const pageRides = sorted.slice(
+    (ridePage - 1) * RIDES_PER_PAGE,
+    ridePage * RIDES_PER_PAGE,
   );
   const payable = rides.filter(
     (r) => r.status === "COMPLETED" || r.status === "PARTIALLY_REFUNDED",
@@ -267,15 +297,17 @@ export default async function AdminDriverPage({
       busy.set(k, [...(busy.get(k) ?? []), m.pickupAt]);
     }
   }
-  const needsHref = (n: number) => {
+  const pagedHref = (key: string, n: number, anchor: string) => {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) {
-      if (typeof v === "string" && k !== "upage") q.set(k, v);
+      if (typeof v === "string" && k !== key) q.set(k, v);
     }
-    if (n > 1) q.set("upage", String(n));
+    if (n > 1) q.set(key, String(n));
     const qs = q.toString();
-    return `/admin/drivers/${id}${qs ? `?${qs}` : ""}#needs-driver`;
+    return `/admin/drivers/${id}${qs ? `?${qs}` : ""}#${anchor}`;
   };
+  const needsHref = (n: number) => pagedHref("upage", n, "needs-driver");
+  const ridesHref = (n: number) => pagedHref("page", n, "rides-pay");
   const isActive = profile?.active !== false;
 
   return (
@@ -305,6 +337,35 @@ export default async function AdminDriverPage({
         />
 
         <PersonCards data={person} showPayment={false} showCorporate={false} />
+      </div>
+
+      <div className={`${userStyles.card} ${styles.spaced}`}>
+        <div className={userStyles.cardHeader}>
+          <h2 className='cardTitle h4'>Schedule</h2>
+          <span className='miniNote'>
+            Rides assigned to {name} each day. Click a day to see its rides.
+          </span>
+        </div>
+        <div className={userStyles.cardBody}>
+          <AdminDriversCalendarPanel
+            single
+            activeDrivers={[
+              {
+                id: driver.id,
+                name: driver.name,
+                email: driver.email,
+                image: driver.image,
+                upcomingCount: calUpcoming,
+                totalAssignments: calTotal,
+              },
+            ]}
+            inactiveDrivers={[]}
+            initialDataByDriver={{ [driver.id]: calCounts }}
+            initialMonth={currentMonthKey}
+            todayYmd={today}
+            timeZone={timezone}
+          />
+        </div>
       </div>
 
       <div className={`${userStyles.card} ${styles.spaced}`}>
@@ -377,7 +438,7 @@ export default async function AdminDriverPage({
             />
           </div>
 
-          <div className={styles.block}>
+          <div className={styles.block} id='rides-pay'>
             <div className={styles.blockHead}>
               <h2 className='cardTitle h5'>Rides & pay · {rangeLabel}</h2>
               <div className={styles.downloads}>
@@ -414,7 +475,7 @@ export default async function AdminDriverPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {sorted.map((r) => {
+                    {pageRides.map((r) => {
                       const open = isNotClosedOut(r, todayStart);
                       const pay = r.driverPayCents ?? 0;
                       const tip = r.driverTipCents ?? 0;
@@ -500,90 +561,58 @@ export default async function AdminDriverPage({
                 </table>
               </div>
             )}
-          </div>
-
-          <div className={styles.grid2}>
-            <div className={styles.block}>
-              <div className={styles.blockHead}>
-                <h2 className='cardTitle h5'>Upcoming schedule</h2>
-              </div>
-              {upcoming.length === 0 ? (
-                <div className={styles.emptyCard}>
-                  <div className={styles.emptyTitle}>No upcoming rides</div>
-                </div>
-              ) : (
-                <div className={styles.tableCard}>
-                  <table className={styles.table}>
-                    <tbody>
-                      {upcoming.map((b) => (
-                        <tr key={b.id} className={styles.tr}>
-                          <td className={`${styles.td} ${styles.upcomingCell}`}>
-                            <div>
-                              <div className={styles.dateCell}>
-                                {formatMdy(b.pickupAt, timezone)}
-                              </div>
-                              <div className='miniNote'>
-                                {formatClock(b.pickupAt, timezone)} ·{" "}
-                                {b.serviceType?.name ?? "Ride"}
-                              </div>
-                            </div>
-                            <RideBadges
-                              status={statusBadge(b.status)}
-                              payment={paymentTag({
-                                status: b.status,
-                                paymentStatus: b.payment?.status ?? null,
-                                trip: b.tripGroup ?? null,
-                              })}
-                            />
-                            <div className='miniNote'>
-                              {b.pickupAddress} → {b.dropoffAddress}
-                            </div>
-                            <div>
-                              <Button
-                                href={`/admin/bookings/${b.id}`}
-                                text='More Details'
-                                btnType='blackReg'
-                              />
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-
-            <div className={styles.block}>
-              <div className={styles.blockHead}>
-                <h2 className='cardTitle h5'>Driver details</h2>
+            {ridePages > 1 ? (
+              <nav className={styles.pager} aria-label='Rides & pay pages'>
+                {ridePage > 1 ? (
+                  <Link href={ridesHref(ridePage - 1)} className='tab'>
+                    Prev
+                  </Link>
+                ) : (
+                  <span className={`tab ${styles.pagerOff}`}>Prev</span>
+                )}
                 <span className='miniNote'>
-                  Pay rate, documents, and what your accountant needs for 1099s.
+                  Page {ridePage} of {ridePages} · {sorted.length} rides
                 </span>
-              </div>
-              <DriverProfileForm
-                userId={driver.id}
-                initial={{
-                  payPercent:
-                    profile?.payPercent == null
-                      ? ""
-                      : String(profile.payPercent),
-                  paidPerRide: profile?.paidPerRide ?? true,
-                  active: profile?.active ?? true,
-                  phone: driver.phone ?? "",
-                  legalName: profile?.legalName ?? "",
-                  mailingAddress: profile?.mailingAddress ?? "",
-                  w9ReceivedAt: ymd(profile?.w9ReceivedAt),
-                  licenseNumber: profile?.licenseNumber ?? "",
-                  licenseExpiresAt: ymd(profile?.licenseExpiresAt),
-                  permitExpiresAt: ymd(profile?.permitExpiresAt),
-                  insuranceExpiresAt: ymd(profile?.insuranceExpiresAt),
-                  backgroundCheckAt: ymd(profile?.backgroundCheckAt),
-                  notes: profile?.notes ?? "",
-                }}
-              />
-            </div>
+                {ridePage < ridePages ? (
+                  <Link href={ridesHref(ridePage + 1)} className='tab'>
+                    Next
+                  </Link>
+                ) : (
+                  <span className={`tab ${styles.pagerOff}`}>Next</span>
+                )}
+              </nav>
+            ) : null}
           </div>
+        </div>
+      </div>
+
+      <div className={`${userStyles.card} ${styles.spaced}`}>
+        <div className={userStyles.cardHeader}>
+          <h2 className='cardTitle h4'>Driver Details</h2>
+          <span className='miniNote'>
+            Pay rate, documents, and what your accountant needs for 1099s.
+          </span>
+        </div>
+        <div className={userStyles.cardBody}>
+          <DriverProfileForm
+            userId={driver.id}
+            initial={{
+              payPercent:
+                profile?.payPercent == null ? "" : String(profile.payPercent),
+              paidPerRide: profile?.paidPerRide ?? true,
+              active: profile?.active ?? true,
+              phone: driver.phone ?? "",
+              legalName: profile?.legalName ?? "",
+              mailingAddress: profile?.mailingAddress ?? "",
+              w9ReceivedAt: ymd(profile?.w9ReceivedAt),
+              licenseNumber: profile?.licenseNumber ?? "",
+              licenseExpiresAt: ymd(profile?.licenseExpiresAt),
+              permitExpiresAt: ymd(profile?.permitExpiresAt),
+              insuranceExpiresAt: ymd(profile?.insuranceExpiresAt),
+              backgroundCheckAt: ymd(profile?.backgroundCheckAt),
+              notes: profile?.notes ?? "",
+            }}
+          />
         </div>
       </div>
       <div className={`${userStyles.container} ${styles.spaced}`}>

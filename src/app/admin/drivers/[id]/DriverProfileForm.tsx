@@ -93,7 +93,7 @@ export default function DriverProfileForm({
 
   return (
     <form onSubmit={onSubmit}>
-      <div className={styles.formGrid}>
+      <div className={`${styles.formGrid} ${styles.formGridTwo}`}>
         <Field
           label='Pay rate (% of the ride’s full price)'
           name='payPercent'
@@ -127,7 +127,7 @@ export default function DriverProfileForm({
       </div>
 
       <h3 className={`cardTitle h6 ${styles.formSection}`}>For 1099s</h3>
-      <div className={styles.formGrid}>
+      <div className={`${styles.formGrid} ${styles.formGridTwo}`}>
         <Field label='Legal name' name='legalName' value={initial.legalName} />
         <Field
           label='Mailing address'
@@ -144,7 +144,7 @@ export default function DriverProfileForm({
       </div>
 
       <h3 className={`cardTitle h6 ${styles.formSection}`}>Documents</h3>
-      <div className={styles.formGrid}>
+      <div className={`${styles.formGrid} ${styles.formGridTwo}`}>
         <Field
           label='License number'
           name='licenseNumber'

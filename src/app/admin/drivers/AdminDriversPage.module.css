@@ -317,8 +317,17 @@
   align-items: center;
 }
 
+/* Driver page: Driver Details spans the card, two fields a row */
+.formGrid.formGridTwo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 @media (max-width: 900px) {
   .grid2 {
+    grid-template-columns: 1fr;
+  }
+
+  .formGrid.formGridTwo {
     grid-template-columns: 1fr;
   }
   

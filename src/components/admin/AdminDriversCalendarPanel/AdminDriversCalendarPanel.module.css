@@ -651,6 +651,15 @@
   flex-shrink: 0;
 }
 
+/* One driver (their own page): just the calendar */
+.shell.shellSingle {
+  grid-template-columns: 1fr;
+}
+
+.shellSingle .sidebar {
+  display: none;
+}
+
 /* ── Tablet: stack sidebar above calendar ── */
 
 @media screen and (max-width: 1068px) {

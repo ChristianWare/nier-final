@@ -27,6 +27,8 @@ interface Props {
   initialMonth: string;
   todayYmd: string;
   timeZone: string;
+  /** One driver only (their own page): no driver list, no "Schedule" label. */
+  single?: boolean;
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -123,6 +125,7 @@ export default function AdminDriversCalendarPanel({
   initialMonth,
   todayYmd,
   timeZone,
+  single = false,
 }: Props) {
   const router = useRouter();
   const allDrivers = [...activeDrivers, ...inactiveDrivers];
@@ -250,9 +253,9 @@ export default function AdminDriversCalendarPanel({
   const selectedDriver = allDrivers.find((d) => d.id === selectedId) ?? null;
 
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} ${single ? styles.shellSingle : ""}`}>
       {/* ── Sidebar ── */}
-      <aside className={styles.sidebar}>
+      <aside className={styles.sidebar} hidden={single}>
         <div className={styles.sidebarHeader}>
           <span className='cardTitle h5'>Drivers</span>
         </div>
@@ -336,7 +339,9 @@ export default function AdminDriversCalendarPanel({
             <div className={styles.wrap}>
               <div className={styles.header}>
                 <div className={styles.topRow}>
-                  <label className='cardTitle h5'>Schedule</label>
+                  {single ? null : (
+                    <label className='cardTitle h5'>Schedule</label>
+                  )}
                   {loading && (
                     <span className={styles.loadingPill}>Loading…</span>
                   )}
