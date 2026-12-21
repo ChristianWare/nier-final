@@ -118,7 +118,7 @@ export default async function AdminDriverPage({
   if (!driver) notFound();
   // No longer a driver (e.g. the role was just removed): their user page.
   if (!driver.roles.includes("DRIVER")) redirect(`/admin/users/${id}`);
-  const person = await loadPersonDetail(id);
+  const person = await loadPersonDetail(id, { driverPage: true });
   const profile = driver.driverProfile;
 
   const range = RANGES.includes(sp.range ?? "") ? sp.range! : "month";
@@ -304,382 +304,392 @@ export default async function AdminDriverPage({
           }
         />
 
-        <PersonCards data={person} />
+        <PersonCards data={person} showPayment={false} showCorporate={false} />
       </div>
 
-      <div className={`${styles.block} ${styles.spaced}`} id='needs-driver'>
-        <div className={styles.blockHead}>
-          <h2 className='cardTitle h5'>Rides that need a driver</h2>
-          <span className='miniNote'>
-            Upcoming rides with no driver yet, soonest first. Assign opens the
-            booking on its Driver + Vehicle step with {name} already picked.
-            {!isActive ? ` ${name} is marked inactive.` : ""}
-          </span>
+      <div className={`${userStyles.card} ${styles.spaced}`}>
+        <div className={userStyles.cardHeader}>
+          <h2 className='cardTitle h4'>Driver Activity</h2>
         </div>
-        {needsDriver.length === 0 ? (
-          <div className={styles.emptyCard}>
-            <div className={styles.emptyTitle}>
-              Every upcoming ride has a driver
-            </div>
+        <div className={`${userStyles.cardBody} ${styles.activityBody}`}>
+          <div className={styles.header}>
+            <p className={styles.subcopy}>
+              {profile && !profile.paidPerRide
+                ? "Not paid per ride"
+                : profile?.payPercent == null
+                  ? "No pay rate set"
+                  : `Pay rate ${profile.payPercent}% of the ride's full price`}
+            </p>
+            <BookingsTimeControls
+              activeRange={range}
+              basis={basis}
+              basisTitle='Showing'
+              years={years}
+              monthOptions={MONTH_OPTIONS}
+              selectedYear={selectedMonthKey.slice(0, 4)}
+              selectedMonth={selectedMonthKey.slice(5, 7)}
+              currentMonthKey={currentMonthKey}
+              from={fromYmd}
+              to={toYmd}
+              rangeLabel={rangeLabel}
+            />
           </div>
-        ) : (
-          <div className={styles.tableCard}>
-            <table className={styles.table}>
-              <tbody>
-                {needsDriver.map((b) => {
-                  const clash = busy.get(dayKey(b.pickupAt)) ?? [];
-                  const client =
-                    b.user?.name?.trim() ||
-                    b.guestName?.trim() ||
-                    b.user?.email ||
-                    "Guest";
-                  return (
-                    <tr key={b.id} className={styles.tr}>
-                      <td className={`${styles.td} ${styles.upcomingCell}`}>
-                        <div>
-                          <div className={styles.dateCell}>
-                            {formatMdy(b.pickupAt, timezone)}
-                          </div>
-                          <div className='miniNote'>
-                            {formatClock(b.pickupAt, timezone)} ·{" "}
-                            {b.serviceType?.name ?? "Ride"}
-                            {b.vehicle?.name ? ` · ${b.vehicle.name}` : ""}
-                          </div>
-                        </div>
-                        <RideBadges
-                          status={statusBadge(b.status)}
-                          payment={paymentTag({
-                            status: b.status,
-                            paymentStatus: b.payment?.status ?? null,
-                            trip: b.tripGroup ?? null,
-                          })}
-                        />
-                        <div className='miniNote'>
-                          {client} · {b.pickupAddress} → {b.dropoffAddress}
-                        </div>
-                        {clash.length > 0 ? (
-                          <div>
-                            <span className='badge badge_warn'>
-                              Busy: {clash.length} ride
-                              {clash.length === 1 ? "" : "s"} that day (
-                              {clash
-                                .map((d) => formatClock(d, timezone))
-                                .join(", ")}
-                              )
+
+          <div className={reportStyles.kpiGrid}>
+            <KpiCard
+              label='Trips'
+              value={String(stats?.trips ?? 0)}
+              sub={rangeLabel}
+            />
+            <KpiCard
+              label='Completed'
+              value={String(stats?.completed ?? 0)}
+              sub={`${stats?.upcoming ?? 0} upcoming`}
+              tone='good'
+            />
+            <KpiCard
+              label='Not closed out'
+              value={String(stats?.notClosedOut ?? 0)}
+              sub='Past rides still open'
+              tone={(stats?.notClosedOut ?? 0) > 0 ? "warn" : "neutral"}
+            />
+            <KpiCard
+              label='Completion rate'
+              value={
+                stats?.completionRate == null ? "—" : `${stats.completionRate}%`
+              }
+              sub='Of rides that should have happened'
+            />
+            <KpiCard
+              label='Pay'
+              value={tz.formatMoneyShort(stats?.basePayCents ?? 0, "USD")}
+              sub={
+                (stats?.payMissing ?? 0) > 0
+                  ? `Not recorded on ${stats!.payMissing} completed rides`
+                  : "Recorded on completed rides"
+              }
+            />
+            <KpiCard
+              label='Tips'
+              value={tz.formatMoneyShort(stats?.tipCents ?? 0, "USD")}
+              sub='Go to the driver in full'
+              tone='good'
+            />
+          </div>
+
+          <div className={styles.block}>
+            <div className={styles.blockHead}>
+              <h2 className='cardTitle h5'>Rides & pay · {rangeLabel}</h2>
+              <div className={styles.downloads}>
+                <span className='miniNote'>Pay statement:</span>
+                <a className='tab' href={statementHref("pdf")}>
+                  Download PDF
+                </a>
+                <a className='tab' href={statementHref("csv")}>
+                  Download CSV
+                </a>
+              </div>
+            </div>
+            {sorted.length === 0 ? (
+              <div className={styles.emptyCard}>
+                <div className={styles.emptyTitle}>No rides in this period</div>
+              </div>
+            ) : (
+              <div className={styles.tableCard}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr className={styles.theadRow}>
+                      <th className={styles.th}>Pickup</th>
+                      <th className={styles.th}>Booking</th>
+                      <th className={styles.th}>Status</th>
+                      <th className={`${styles.th} ${styles.num}`}>Price</th>
+                      <th className={`${styles.th} ${styles.num}`}>Rate</th>
+                      <th className={`${styles.th} ${styles.num}`}>Pay</th>
+                      <th className={`${styles.th} ${styles.num}`}>Tip</th>
+                      <th className={`${styles.th} ${styles.num}`}>Total</th>
+                      <th
+                        className={`${styles.th} ${styles.num}`}
+                        aria-label='Details'
+                      />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sorted.map((r) => {
+                      const open = isNotClosedOut(r, todayStart);
+                      const pay = r.driverPayCents ?? 0;
+                      const tip = r.driverTipCents ?? 0;
+                      return (
+                        <tr key={r.id} className={styles.tr}>
+                          <td className={styles.td}>
+                            <div className={styles.dateCell}>
+                              {formatMdy(r.pickupAt, timezone)}
+                            </div>
+                            <div className='miniNote'>
+                              {formatClock(r.pickupAt, timezone)}
+                            </div>
+                          </td>
+                          <td className={styles.td}>
+                            <span className={styles.code}>
+                              #{r.id.slice(0, 8).toUpperCase()}
                             </span>
-                          </div>
-                        ) : null}
-                        <div>
-                          <Button
-                            href={`/admin/bookings/${b.id}?driver=${driver.id}#assign-section`}
-                            text='Assign'
-                            btnType='blackReg'
-                          />
-                        </div>
+                          </td>
+                          <td className={styles.td}>
+                            <RideBadges
+                              status={statusBadge(r.status)}
+                              payment={paymentTag({
+                                status: r.status,
+                                paymentStatus: r.ridePaymentStatus ?? null,
+                                trip: r.trip ?? null,
+                              })}
+                            />
+                            {open ? (
+                              <div className={`miniNote ${styles.doc_warn}`}>
+                                Not closed out
+                              </div>
+                            ) : null}
+                          </td>
+                          <td className={`${styles.td} ${styles.num}`}>
+                            {money(r.totalCents)}
+                          </td>
+                          <td className={`${styles.td} ${styles.num}`}>
+                            {pay > 0 && r.totalCents > 0
+                              ? `${Math.round((pay / r.totalCents) * 1000) / 10}%`
+                              : "—"}
+                          </td>
+                          <td className={`${styles.td} ${styles.num}`}>
+                            {r.driverPayCents == null ? "—" : money(pay)}
+                          </td>
+                          <td className={`${styles.td} ${styles.num}`}>
+                            {tip > 0 ? money(tip) : "—"}
+                          </td>
+                          <td className={`${styles.td} ${styles.num}`}>
+                            {pay + tip > 0 ? money(pay + tip) : "—"}
+                          </td>
+                          <td className={`${styles.td} ${styles.num}`}>
+                            <Button
+                              href={`/admin/bookings/${r.id}`}
+                              text='More Details'
+                              btnType='blackReg'
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <tr className={styles.tr}>
+                      <td className={styles.td} colSpan={3}>
+                        <strong>Completed rides ({payable.length})</strong>
                       </td>
+                      <td className={`${styles.td} ${styles.num}`}>
+                        <strong>{money(totals.price)}</strong>
+                      </td>
+                      <td className={styles.td} />
+                      <td className={`${styles.td} ${styles.num}`}>
+                        <strong>{money(totals.pay)}</strong>
+                      </td>
+                      <td className={`${styles.td} ${styles.num}`}>
+                        <strong>{money(totals.tip)}</strong>
+                      </td>
+                      <td className={`${styles.td} ${styles.num}`}>
+                        <strong>{money(totals.pay + totals.tip)}</strong>
+                      </td>
+                      <td className={styles.td} />
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {needsPages > 1 ? (
-          <nav className={styles.pager} aria-label='Rides that need a driver'>
-            {needsPage > 1 ? (
-              <Link href={needsHref(needsPage - 1)} className='tab'>
-                Prev
-              </Link>
-            ) : (
-              <span className={`tab ${styles.pagerOff}`}>Prev</span>
+                  </tfoot>
+                </table>
+              </div>
             )}
-            <span className='miniNote'>
-              Page {needsPage} of {needsPages} · {needsTotal} rides
-            </span>
-            {needsPage < needsPages ? (
-              <Link href={needsHref(needsPage + 1)} className='tab'>
-                Next
-              </Link>
-            ) : (
-              <span className={`tab ${styles.pagerOff}`}>Next</span>
-            )}
-          </nav>
-        ) : null}
-      </div>
-
-      <header className={`${styles.header} ${styles.spaced}`}>
-        <h2 className='h4'>Driver activity</h2>
-        <p className={styles.subcopy}>
-          {profile && !profile.paidPerRide
-            ? "Not paid per ride"
-            : profile?.payPercent == null
-              ? "No pay rate set"
-              : `Pay rate ${profile.payPercent}% of the ride's full price`}
-        </p>
-        <BookingsTimeControls
-          activeRange={range}
-          basis={basis}
-          basisTitle='Showing'
-          years={years}
-          monthOptions={MONTH_OPTIONS}
-          selectedYear={selectedMonthKey.slice(0, 4)}
-          selectedMonth={selectedMonthKey.slice(5, 7)}
-          currentMonthKey={currentMonthKey}
-          from={fromYmd}
-          to={toYmd}
-          rangeLabel={rangeLabel}
-        />
-      </header>
-
-      <div className={reportStyles.kpiGrid}>
-        <KpiCard
-          label='Trips'
-          value={String(stats?.trips ?? 0)}
-          sub={rangeLabel}
-        />
-        <KpiCard
-          label='Completed'
-          value={String(stats?.completed ?? 0)}
-          sub={`${stats?.upcoming ?? 0} upcoming`}
-          tone='good'
-        />
-        <KpiCard
-          label='Not closed out'
-          value={String(stats?.notClosedOut ?? 0)}
-          sub='Past rides still open'
-          tone={(stats?.notClosedOut ?? 0) > 0 ? "warn" : "neutral"}
-        />
-        <KpiCard
-          label='Completion rate'
-          value={
-            stats?.completionRate == null ? "—" : `${stats.completionRate}%`
-          }
-          sub='Of rides that should have happened'
-        />
-        <KpiCard
-          label='Pay'
-          value={tz.formatMoneyShort(stats?.basePayCents ?? 0, "USD")}
-          sub={
-            (stats?.payMissing ?? 0) > 0
-              ? `Not recorded on ${stats!.payMissing} completed rides`
-              : "Recorded on completed rides"
-          }
-        />
-        <KpiCard
-          label='Tips'
-          value={tz.formatMoneyShort(stats?.tipCents ?? 0, "USD")}
-          sub='Go to the driver in full'
-          tone='good'
-        />
-      </div>
-
-      <div className={styles.block}>
-        <div className={styles.blockHead}>
-          <h2 className='cardTitle h5'>Rides & pay · {rangeLabel}</h2>
-          <div className={styles.downloads}>
-            <span className='miniNote'>Pay statement:</span>
-            <a className='tab' href={statementHref("pdf")}>
-              Download PDF
-            </a>
-            <a className='tab' href={statementHref("csv")}>
-              Download CSV
-            </a>
           </div>
-        </div>
-        {sorted.length === 0 ? (
-          <div className={styles.emptyCard}>
-            <div className={styles.emptyTitle}>No rides in this period</div>
-          </div>
-        ) : (
-          <div className={styles.tableCard}>
-            <table className={styles.table}>
-              <thead>
-                <tr className={styles.theadRow}>
-                  <th className={styles.th}>Pickup</th>
-                  <th className={styles.th}>Booking</th>
-                  <th className={styles.th}>Status</th>
-                  <th className={`${styles.th} ${styles.num}`}>Price</th>
-                  <th className={`${styles.th} ${styles.num}`}>Rate</th>
-                  <th className={`${styles.th} ${styles.num}`}>Pay</th>
-                  <th className={`${styles.th} ${styles.num}`}>Tip</th>
-                  <th className={`${styles.th} ${styles.num}`}>Total</th>
-                  <th
-                    className={`${styles.th} ${styles.num}`}
-                    aria-label='Details'
-                  />
-                </tr>
-              </thead>
-              <tbody>
-                {sorted.map((r) => {
-                  const open = isNotClosedOut(r, todayStart);
-                  const pay = r.driverPayCents ?? 0;
-                  const tip = r.driverTipCents ?? 0;
-                  return (
-                    <tr key={r.id} className={styles.tr}>
-                      <td className={styles.td}>
-                        <div className={styles.dateCell}>
-                          {formatMdy(r.pickupAt, timezone)}
-                        </div>
-                        <div className='miniNote'>
-                          {formatClock(r.pickupAt, timezone)}
-                        </div>
-                      </td>
-                      <td className={styles.td}>
-                        <span className={styles.code}>
-                          #{r.id.slice(0, 8).toUpperCase()}
-                        </span>
-                      </td>
-                      <td className={styles.td}>
-                        <RideBadges
-                          status={statusBadge(r.status)}
-                          payment={paymentTag({
-                            status: r.status,
-                            paymentStatus: r.ridePaymentStatus ?? null,
-                            trip: r.trip ?? null,
-                          })}
-                        />
-                        {open ? (
-                          <div className={`miniNote ${styles.doc_warn}`}>
-                            Not closed out
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className={`${styles.td} ${styles.num}`}>
-                        {money(r.totalCents)}
-                      </td>
-                      <td className={`${styles.td} ${styles.num}`}>
-                        {pay > 0 && r.totalCents > 0
-                          ? `${Math.round((pay / r.totalCents) * 1000) / 10}%`
-                          : "—"}
-                      </td>
-                      <td className={`${styles.td} ${styles.num}`}>
-                        {r.driverPayCents == null ? "—" : money(pay)}
-                      </td>
-                      <td className={`${styles.td} ${styles.num}`}>
-                        {tip > 0 ? money(tip) : "—"}
-                      </td>
-                      <td className={`${styles.td} ${styles.num}`}>
-                        {pay + tip > 0 ? money(pay + tip) : "—"}
-                      </td>
-                      <td className={`${styles.td} ${styles.num}`}>
-                        <Button
-                          href={`/admin/bookings/${r.id}`}
-                          text='More Details'
-                          btnType='blackReg'
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot>
-                <tr className={styles.tr}>
-                  <td className={styles.td} colSpan={3}>
-                    <strong>Completed rides ({payable.length})</strong>
-                  </td>
-                  <td className={`${styles.td} ${styles.num}`}>
-                    <strong>{money(totals.price)}</strong>
-                  </td>
-                  <td className={styles.td} />
-                  <td className={`${styles.td} ${styles.num}`}>
-                    <strong>{money(totals.pay)}</strong>
-                  </td>
-                  <td className={`${styles.td} ${styles.num}`}>
-                    <strong>{money(totals.tip)}</strong>
-                  </td>
-                  <td className={`${styles.td} ${styles.num}`}>
-                    <strong>{money(totals.pay + totals.tip)}</strong>
-                  </td>
-                  <td className={styles.td} />
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        )}
-      </div>
 
-      <div className={styles.grid2}>
-        <div className={styles.block}>
-          <div className={styles.blockHead}>
-            <h2 className='cardTitle h5'>Upcoming schedule</h2>
-          </div>
-          {upcoming.length === 0 ? (
-            <div className={styles.emptyCard}>
-              <div className={styles.emptyTitle}>No upcoming rides</div>
+          <div className={styles.grid2}>
+            <div className={styles.block}>
+              <div className={styles.blockHead}>
+                <h2 className='cardTitle h5'>Upcoming schedule</h2>
+              </div>
+              {upcoming.length === 0 ? (
+                <div className={styles.emptyCard}>
+                  <div className={styles.emptyTitle}>No upcoming rides</div>
+                </div>
+              ) : (
+                <div className={styles.tableCard}>
+                  <table className={styles.table}>
+                    <tbody>
+                      {upcoming.map((b) => (
+                        <tr key={b.id} className={styles.tr}>
+                          <td className={`${styles.td} ${styles.upcomingCell}`}>
+                            <div>
+                              <div className={styles.dateCell}>
+                                {formatMdy(b.pickupAt, timezone)}
+                              </div>
+                              <div className='miniNote'>
+                                {formatClock(b.pickupAt, timezone)} ·{" "}
+                                {b.serviceType?.name ?? "Ride"}
+                              </div>
+                            </div>
+                            <RideBadges
+                              status={statusBadge(b.status)}
+                              payment={paymentTag({
+                                status: b.status,
+                                paymentStatus: b.payment?.status ?? null,
+                                trip: b.tripGroup ?? null,
+                              })}
+                            />
+                            <div className='miniNote'>
+                              {b.pickupAddress} → {b.dropoffAddress}
+                            </div>
+                            <div>
+                              <Button
+                                href={`/admin/bookings/${b.id}`}
+                                text='More Details'
+                                btnType='blackReg'
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
-          ) : (
-            <div className={styles.tableCard}>
-              <table className={styles.table}>
-                <tbody>
-                  {upcoming.map((b) => (
-                    <tr key={b.id} className={styles.tr}>
-                      <td className={`${styles.td} ${styles.upcomingCell}`}>
-                        <div>
-                          <div className={styles.dateCell}>
-                            {formatMdy(b.pickupAt, timezone)}
-                          </div>
-                          <div className='miniNote'>
-                            {formatClock(b.pickupAt, timezone)} ·{" "}
-                            {b.serviceType?.name ?? "Ride"}
-                          </div>
-                        </div>
-                        <RideBadges
-                          status={statusBadge(b.status)}
-                          payment={paymentTag({
-                            status: b.status,
-                            paymentStatus: b.payment?.status ?? null,
-                            trip: b.tripGroup ?? null,
-                          })}
-                        />
-                        <div className='miniNote'>
-                          {b.pickupAddress} → {b.dropoffAddress}
-                        </div>
-                        <div>
-                          <Button
-                            href={`/admin/bookings/${b.id}`}
-                            text='More Details'
-                            btnType='blackReg'
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
 
-        <div className={styles.block}>
-          <div className={styles.blockHead}>
-            <h2 className='cardTitle h5'>Driver details</h2>
-            <span className='miniNote'>
-              Pay rate, documents, and what your accountant needs for 1099s.
-            </span>
+            <div className={styles.block}>
+              <div className={styles.blockHead}>
+                <h2 className='cardTitle h5'>Driver details</h2>
+                <span className='miniNote'>
+                  Pay rate, documents, and what your accountant needs for 1099s.
+                </span>
+              </div>
+              <DriverProfileForm
+                userId={driver.id}
+                initial={{
+                  payPercent:
+                    profile?.payPercent == null
+                      ? ""
+                      : String(profile.payPercent),
+                  paidPerRide: profile?.paidPerRide ?? true,
+                  active: profile?.active ?? true,
+                  phone: driver.phone ?? "",
+                  legalName: profile?.legalName ?? "",
+                  mailingAddress: profile?.mailingAddress ?? "",
+                  w9ReceivedAt: ymd(profile?.w9ReceivedAt),
+                  licenseNumber: profile?.licenseNumber ?? "",
+                  licenseExpiresAt: ymd(profile?.licenseExpiresAt),
+                  permitExpiresAt: ymd(profile?.permitExpiresAt),
+                  insuranceExpiresAt: ymd(profile?.insuranceExpiresAt),
+                  backgroundCheckAt: ymd(profile?.backgroundCheckAt),
+                  notes: profile?.notes ?? "",
+                }}
+              />
+            </div>
           </div>
-          <DriverProfileForm
-            userId={driver.id}
-            initial={{
-              payPercent:
-                profile?.payPercent == null ? "" : String(profile.payPercent),
-              paidPerRide: profile?.paidPerRide ?? true,
-              active: profile?.active ?? true,
-              phone: driver.phone ?? "",
-              legalName: profile?.legalName ?? "",
-              mailingAddress: profile?.mailingAddress ?? "",
-              w9ReceivedAt: ymd(profile?.w9ReceivedAt),
-              licenseNumber: profile?.licenseNumber ?? "",
-              licenseExpiresAt: ymd(profile?.licenseExpiresAt),
-              permitExpiresAt: ymd(profile?.permitExpiresAt),
-              insuranceExpiresAt: ymd(profile?.insuranceExpiresAt),
-              backgroundCheckAt: ymd(profile?.backgroundCheckAt),
-              notes: profile?.notes ?? "",
-            }}
-          />
         </div>
       </div>
       <div className={`${userStyles.container} ${styles.spaced}`}>
         <PersonRecent data={person} />
+        <div className={userStyles.card} id='needs-driver'>
+          <div className={userStyles.cardHeader}>
+            <h2 className='cardTitle h4'>Rides That Need a Driver</h2>
+            <span className='miniNote'>
+              Upcoming rides with no driver yet, soonest first. Assign opens the
+              booking on its Driver + Vehicle step with {name} already picked.
+              {!isActive ? ` ${name} is marked inactive.` : ""}
+            </span>
+          </div>
+          <div className={userStyles.cardBody}>
+            {needsDriver.length === 0 ? (
+              <div className={styles.emptyTitle}>
+                Every upcoming ride has a driver
+              </div>
+            ) : (
+              <div className={styles.plainTable}>
+                <table className={styles.table}>
+                  <tbody>
+                    {needsDriver.map((b) => {
+                      const clash = busy.get(dayKey(b.pickupAt)) ?? [];
+                      const client =
+                        b.user?.name?.trim() ||
+                        b.guestName?.trim() ||
+                        b.user?.email ||
+                        "Guest";
+                      return (
+                        <tr key={b.id} className={styles.tr}>
+                          <td className={`${styles.td} ${styles.upcomingCell}`}>
+                            <div>
+                              <div className={styles.dateCell}>
+                                {formatMdy(b.pickupAt, timezone)}
+                              </div>
+                              <div className='miniNote'>
+                                {formatClock(b.pickupAt, timezone)} ·{" "}
+                                {b.serviceType?.name ?? "Ride"}
+                                {b.vehicle?.name ? ` · ${b.vehicle.name}` : ""}
+                              </div>
+                            </div>
+                            <RideBadges
+                              status={statusBadge(b.status)}
+                              payment={paymentTag({
+                                status: b.status,
+                                paymentStatus: b.payment?.status ?? null,
+                                trip: b.tripGroup ?? null,
+                              })}
+                            />
+                            <div className='miniNote'>
+                              {client} · {b.pickupAddress} → {b.dropoffAddress}
+                            </div>
+                            {clash.length > 0 ? (
+                              <div>
+                                <span className='badge badge_warn'>
+                                  Busy: {clash.length} ride
+                                  {clash.length === 1 ? "" : "s"} that day (
+                                  {clash
+                                    .map((d) => formatClock(d, timezone))
+                                    .join(", ")}
+                                  )
+                                </span>
+                              </div>
+                            ) : null}
+                            <div>
+                              <Button
+                                href={`/admin/bookings/${b.id}?driver=${driver.id}#assign-section`}
+                                text='Assign'
+                                btnType='blackReg'
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {needsPages > 1 ? (
+              <nav
+                className={styles.pager}
+                aria-label='Rides that need a driver'
+              >
+                {needsPage > 1 ? (
+                  <Link href={needsHref(needsPage - 1)} className='tab'>
+                    Prev
+                  </Link>
+                ) : (
+                  <span className={`tab ${styles.pagerOff}`}>Prev</span>
+                )}
+                <span className='miniNote'>
+                  Page {needsPage} of {needsPages} · {needsTotal} rides
+                </span>
+                {needsPage < needsPages ? (
+                  <Link href={needsHref(needsPage + 1)} className='tab'>
+                    Next
+                  </Link>
+                ) : (
+                  <span className={`tab ${styles.pagerOff}`}>Next</span>
+                )}
+              </nav>
+            ) : null}
+          </div>
+        </div>
         <DeleteUserDangerZoneClient
           userId={driver.id}
           userName={driver.name}

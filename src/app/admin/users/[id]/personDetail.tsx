@@ -24,7 +24,15 @@ import DirtyFormProvider from "@/components/shared/DirtyFormProvider/DirtyFormPr
 import { getStripePublishableKey, getStripe } from "@/lib/stripe";
 import CorporateAccessForm from "@/components/admin/CorporateAccessForm/CorporateAccessForm";
 
-export async function loadPersonDetail(id: string) {
+export async function loadPersonDetail(
+  id: string,
+  opts: {
+    /** The driver page: no card on file or corporate access, so skip
+     *  looking them up (and the call to Stripe). */
+    driverPage?: boolean;
+  } = {},
+) {
+  const driverPage = opts.driverPage === true;
   const { timezone: companyTz } = await getCompanySettings();
 
   const [user, stripePublishableKey] = await Promise.all([
@@ -40,7 +48,7 @@ export async function loadPersonDetail(id: string) {
         },
       },
     }),
-    getStripePublishableKey(),
+    driverPage ? Promise.resolve(null) : getStripePublishableKey(),
   ]);
   if (!user) notFound();
 
@@ -53,7 +61,7 @@ export async function loadPersonDetail(id: string) {
     exp_year: number;
   }[] = [];
   const stripeCustomerId = user.stripeCustomerId ?? null;
-  if (stripeCustomerId) {
+  if (stripeCustomerId && !driverPage) {
     try {
       const stripe = await getStripe();
       const pmList = await stripe.paymentMethods.list({
@@ -77,11 +85,13 @@ export async function loadPersonDetail(id: string) {
   const isDriver = roles.includes("DRIVER");
 
   // Corporate accounts to link this user to (Manage roles → Corporate).
-  const corporateAccounts = await db.corporateAccount.findMany({
-    where: { status: "ACTIVE" },
-    orderBy: { name: "asc" },
-    select: { id: true, name: true },
-  });
+  const corporateAccounts = driverPage
+    ? []
+    : await db.corporateAccount.findMany({
+        where: { status: "ACTIVE" },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true },
+      });
   const profileImage = user.image ?? null;
 
   const recentBookings = await db.booking.findMany({
@@ -211,7 +221,17 @@ export function PersonHeader({
   );
 }
 
-export function PersonCards({ data }: { data: PersonDetail }) {
+export function PersonCards({
+  data,
+  showPayment = true,
+  showCorporate = true,
+}: {
+  data: PersonDetail;
+  /** Payment on File (not on the driver page: drivers don't pay). */
+  showPayment?: boolean;
+  /** Corporate access under Manage Roles (not on the driver page). */
+  showCorporate?: boolean;
+}) {
   const {
     user,
     roles,
@@ -298,33 +318,37 @@ export function PersonCards({ data }: { data: PersonDetail }) {
               ["USER", "ADMIN", "DRIVER"].includes(r),
             )}
           />
-          <CorporateAccessForm
-            userId={user.id}
-            links={user.corporateContacts.map((cc) => ({
-              accountId: cc.corporateAccount.id,
-              name: cc.corporateAccount.name,
-              role: cc.role,
-            }))}
-            accounts={corporateAccounts}
-          />
+          {showCorporate ? (
+            <CorporateAccessForm
+              userId={user.id}
+              links={user.corporateContacts.map((cc) => ({
+                accountId: cc.corporateAccount.id,
+                name: cc.corporateAccount.name,
+                role: cc.role,
+              }))}
+              accounts={corporateAccounts}
+            />
+          ) : null}
         </div>
       </div>
 
       {/* Saved Payment Method */}
-      <div className={`${styles.card} ${styles.fullWidth}`}>
-        <div className={styles.cardHeader}>
-          <h2 className='cardTitle h4'>Payment on File</h2>
+      {showPayment ? (
+        <div className={`${styles.card} ${styles.fullWidth}`}>
+          <div className={styles.cardHeader}>
+            <h2 className='cardTitle h4'>Payment on File</h2>
+          </div>
+          <div className={styles.cardBody}>
+            <DirtyFormProvider>
+              <AdminSaveCardForUser
+                userId={user.id}
+                stripePublishableKey={stripePublishableKey ?? ""}
+                initialCards={initialCards}
+              />
+            </DirtyFormProvider>
+          </div>
         </div>
-        <div className={styles.cardBody}>
-          <DirtyFormProvider>
-            <AdminSaveCardForUser
-              userId={user.id}
-              stripePublishableKey={stripePublishableKey ?? ""}
-              initialCards={initialCards}
-            />
-          </DirtyFormProvider>
-        </div>
-      </div>
+      ) : null}
     </div>
   );
 }

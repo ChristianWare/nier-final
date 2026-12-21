@@ -29,6 +29,20 @@
   margin-top: 3rem;
 }
 
+/* Driver page: Driver Activity's card body, and a table with no frame of
+   its own inside a card. */
+.activityBody {
+  gap: 2.4rem;
+}
+
+.plainTable {
+  overflow-x: auto;
+}
+
+.plainTable .tr:first-child {
+  border-top: none;
+}
+
 /* Prev / Page x of y / Next under a list (driver page). */
 .pager {
   display: flex;
