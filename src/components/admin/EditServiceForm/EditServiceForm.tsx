@@ -261,7 +261,7 @@ export default function EditServiceForm({
         toast.error(res.error);
         return;
       }
-      toast.success("Service deleted");
+      toast.success("Service moved to the Trash · Restore it within 30 days");
       setConfirmOpen(false);
       router.push("/admin/services");
       router.refresh();
@@ -658,7 +658,8 @@ export default function EditServiceForm({
         <div style={{ display: "grid", gap: 10 }}>
           <div className='cardTitle h5'>Danger zone</div>
           <div className='miniNote'>
-            Deleting removes this service permanently.
+            Moves this service to the Trash (restore it within 30 days). A
+            service with bookings can only be turned off.
           </div>
           <div className={styles.btnContainer}>
             <button
@@ -684,11 +685,9 @@ export default function EditServiceForm({
           <div className='cardTitle h5'>Delete this service?</div>
 
           <p className='paragraph'>
-            This will permanently delete the service and remove it from your
-            booking flow.
+            The service goes to the <strong>Trash</strong> and out of your
+            booking flow. You can restore it from there within 30 days.
           </p>
-
-          <div className='miniNote'>This action cannot be undone.</div>
 
           <div className={styles.modalActions}>
             <button
@@ -706,7 +705,7 @@ export default function EditServiceForm({
               onClick={runDelete}
               disabled={isPending}
             >
-              {isPending ? "Deleting..." : "Confirm delete"}
+              {isPending ? "Moving..." : "Move to Trash"}
             </button>
           </div>
         </div>

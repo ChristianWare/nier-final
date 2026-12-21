@@ -130,7 +130,7 @@ export default function InvoiceActions({
         toast.error(res.error);
         return;
       }
-      toast.success("Draft deleted");
+      toast.success("Draft moved to the Trash · Restore it within 30 days");
       setShowDeleteModal(false);
       router.push("/admin/invoices");
     });
@@ -361,8 +361,8 @@ export default function InvoiceActions({
         <div style={{ display: "grid", gap: 16, padding: 8 }}>
           <div className="cardTitle h5">Delete draft?</div>
           <p className="miniNote">
-            This permanently deletes the draft invoice. This{" "}
-            <strong>can&apos;t be undone</strong>.
+            The draft invoice goes to the <strong>Trash</strong>. You can
+            restore it from there within 30 days.
           </p>
           <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
             <button
@@ -379,7 +379,7 @@ export default function InvoiceActions({
               onClick={confirmDelete}
               disabled={isPending}
             >
-              {isPending ? "Deleting…" : "Delete draft"}
+              {isPending ? "Moving…" : "Move to Trash"}
             </button>
           </div>
         </div>

@@ -46,7 +46,8 @@ export default async function EditAirportPage({
   async function deleteAction(): Promise<{ ok?: boolean; error?: string }> {
     "use server";
     try {
-      await deleteAirport(id);
+      const res = await deleteAirport(id);
+      if (res && "error" in res && res.error) return { error: res.error };
       return { ok: true };
     } catch {
       return { error: "Failed to delete airport." };

@@ -31,9 +31,15 @@ async function handle(req: Request) {
     where: { deletedAt: { lt: cutoff } },
   });
 
+  // Everything else in the Trash (users, drivers, accounts, codes...).
+  const purgedItems = await db.trashItem.deleteMany({
+    where: { deletedAt: { lt: cutoff } },
+  });
+
   return NextResponse.json({
     ok: true,
     purged: purged.count,
+    purgedItems: purgedItems.count,
     retainedWithPayments,
   });
 }

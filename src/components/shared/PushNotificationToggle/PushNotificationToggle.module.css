@@ -43,20 +43,23 @@
   width: 22px;
   height: 22px;
   border-radius: 6px;
-  border: 2px solid var(--stroke);
-  background-color: var(--white);
+  border: 1px solid var(--check-off-border);
+  background: var(--check-off-bg);
+  box-shadow: var(--check-off-shadow);
   display: flex;
   align-items: center;
   justify-content: center;
   transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease;
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
   flex-shrink: 0;
 }
 
 .checkboxInput:checked + .checkboxCustom {
-  background-color: var(--black);
-  border-color: var(--black);
+  background: var(--check-on-bg);
+  border-color: var(--check-on-border);
+  box-shadow: var(--check-on-shadow);
 }
 
 .checkmark {

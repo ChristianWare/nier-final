@@ -32,7 +32,9 @@ export default function DeleteVehicleCategoryClient({
     startTransition(async () => {
       const res = await deleteVehicleCategory(categoryId);
       if (res.ok) {
-        toast.success("Vehicle category deleted.");
+        toast.success(
+          "Category moved to the Trash · Restore it within 30 days",
+        );
         router.push("/admin/vehicle-categories");
       } else {
         toast.error(res.error ?? "Failed to delete category.");
@@ -46,8 +48,8 @@ export default function DeleteVehicleCategoryClient({
       <div className={styles.dangerZone}>
         <div className={styles.dangerTop}>
           <p className={styles.dangerDesc}>
-            Permanently delete this vehicle category. This action cannot be
-            undone.
+            Moves this vehicle category to the Trash. You can restore it from
+            there within 30 days.
           </p>
 
           {(hasBookings || unitCount > 0) && (
@@ -62,8 +64,8 @@ export default function DeleteVehicleCategoryClient({
                 )}
                 {unitCount > 0 && (
                   <li>
-                    {unitCount} fleet unit{unitCount !== 1 ? "s" : ""} will also
-                    be removed.
+                    {unitCount} vehicle{unitCount !== 1 ? "s" : ""} will have no
+                    category until it&apos;s restored.
                   </li>
                 )}
               </ul>
@@ -92,12 +94,12 @@ export default function DeleteVehicleCategoryClient({
           </h2>
 
           <p className={styles.modalBody}>
-            This will <strong>permanently delete</strong> the{" "}
-            <strong>{categoryName}</strong> vehicle category
+            The <strong>{categoryName}</strong> vehicle category goes to the{" "}
+            <strong>Trash</strong>. You can restore it from there within 30 days
             {unitCount > 0
-              ? ` and its ${unitCount} fleet unit${unitCount !== 1 ? "s" : ""}`
+              ? `; its ${unitCount} vehicle${unitCount !== 1 ? "s" : ""} get it back when you do`
               : ""}
-            . This cannot be undone.
+            .
           </p>
 
           <div className={styles.confirmBlock}>
@@ -133,7 +135,7 @@ export default function DeleteVehicleCategoryClient({
               onClick={handleDelete}
               disabled={!confirmMatch || isPending}
             >
-              {isPending ? "Deleting..." : "Yes, Delete Category"}
+              {isPending ? "Moving..." : "Move to Trash"}
             </button>
           </div>
         </div>

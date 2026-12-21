@@ -13,6 +13,7 @@ import Arrow from "@/components/shared/icons/Arrow/Arrow";
 import Button from "@/components/shared/Button/Button";
 import VehicleUsageChart from "@/components/admin/VehicleUsageChart/VehicleUsageChart";
 import DirtyFormProvider from "@/components/shared/DirtyFormProvider/DirtyFormProvider";
+import DeleteCorporateAccountClient from "./DeleteCorporateAccountClient";
 import { getCompanySettings } from "../../../../../actions/admin/companySettings";
 import * as tz from "@/lib/timezone";
 
@@ -226,6 +227,20 @@ export default async function CorporateAccountDetailPage({
   const outstandingBalance = totalInvoiced - totalPaid;
   const totalRevenueCents = revenueAgg._sum.totalCents ?? 0;
   const invoiceCount = invoiceSummary._count ?? 0;
+
+  // Delete (into the Trash) only an account with no history.
+  const tripCount = await db.tripGroup.count({
+    where: { corporateAccountId: id },
+  });
+  const deleteBlockedBy = [
+    totalBookings
+      ? `${totalBookings} booking${totalBookings === 1 ? "" : "s"}`
+      : "",
+    invoiceCount
+      ? `${invoiceCount} invoice${invoiceCount === 1 ? "" : "s"}`
+      : "",
+    tripCount ? `${tripCount} trip${tripCount === 1 ? "" : "s"}` : "",
+  ].filter(Boolean);
 
   const activePassengers = account.passengers.filter((p) => p.active).length;
   const activeContacts = account.contacts.filter((c) => c.active).length;
@@ -852,6 +867,16 @@ export default async function CorporateAccountDetailPage({
           accountId={account.id}
           currentStatus={account.status}
           primaryContactHasPassword={primaryContactHasPassword}
+        />
+
+        <DeleteCorporateAccountClient
+          accountId={account.id}
+          accountName={account.name}
+          blockedReason={
+            deleteBlockedBy.length
+              ? `This account has ${deleteBlockedBy.join(", ")}, so it can't be deleted.`
+              : null
+          }
         />
       </section>
     </DirtyFormProvider>

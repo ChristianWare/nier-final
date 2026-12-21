@@ -62,7 +62,7 @@ export default function CodeActions({
         toast.error(res.error);
         return;
       }
-      toast.success(`${code} was deleted.`);
+      toast.success(`${code} moved to the Trash · Restore it within 30 days`);
       router.push("/admin/discount-codes");
     });
   }
@@ -124,7 +124,8 @@ export default function CodeActions({
         <div className={own.modalTitle}>Delete {code}?</div>
         <div className={own.modalBody}>
           <p className='miniNote'>
-            This can&apos;t be undone. Nobody has used this code yet.
+            Nobody has used this code yet. It goes to the Trash, where you can
+            restore it within 30 days.
           </p>
         </div>
         <div className={own.modalActions}>
@@ -136,7 +137,7 @@ export default function CodeActions({
           />
           <Button
             btnType='redReg'
-            text={isPending ? "Deleting…" : "Yes, delete it"}
+            text={isPending ? "Moving…" : "Move to Trash"}
             onClick={remove}
             disabled={isPending}
           />

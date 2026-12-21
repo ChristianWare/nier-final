@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use server";
 
+import { moveToTrash } from "@/lib/trash/trash";
 import { db } from "@/lib/db";
 import { auth } from "../../../auth";
 import { revalidatePath } from "next/cache";
@@ -294,8 +295,9 @@ export async function adminDeleteInvoice(input: {
     return { error: "Only draft invoices can be deleted. Void it instead." };
   }
 
-  // Cascades remove line items + events (onDelete: Cascade in schema)
-  await db.invoice.delete({ where: { id: invoice.id } });
+  // Into the Trash with its line items and events (restorable for 30 days).
+  const trashed = await moveToTrash("invoice", invoice.id);
+  if (!trashed.ok) return { error: trashed.error };
 
   revalidatePath("/admin/invoices");
   return { ok: true };

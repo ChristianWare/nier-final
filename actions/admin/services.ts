@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use server";
 
+import { moveToTrash } from "@/lib/trash/trash";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { auth } from "../../auth";
@@ -304,9 +305,11 @@ export async function toggleService(serviceId: string) {
 export async function deleteService(serviceId: string) {
   try {
     await requireAdmin();
-    await db.serviceType.delete({ where: { id: serviceId } });
+    // Into the Trash (restorable for 30 days).
+    const trashed = await moveToTrash("service", serviceId);
+    if (!trashed.ok) return { error: trashed.error };
     revalidatePath("/admin/services");
-    return { success: "service deleted" };
+    return { success: "Service moved to the Trash" };
   } catch (e: any) {
     return { error: e?.message ?? "Something went wrong." };
   }

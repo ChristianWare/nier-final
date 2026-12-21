@@ -30,7 +30,7 @@ export default function DeleteVehicleUnitClient({
     startTransition(async () => {
       const res = await deleteVehicleUnit(unitId);
       if (res.ok) {
-        toast.success("Vehicle unit deleted.");
+        toast.success("Vehicle moved to the Trash · Restore it within 30 days");
         router.push("/admin/vehicles");
       } else {
         toast.error(res.error ?? "Failed to delete vehicle unit.");
@@ -47,7 +47,8 @@ export default function DeleteVehicleUnitClient({
             Danger Zone
           </h2>
           <p className={styles.dangerDesc}>
-            Permanently delete this vehicle unit. This action cannot be undone.
+            Moves this vehicle to the Trash. You can restore it from there
+            within 30 days.
           </p>
 
           {hasAssignments && (
@@ -84,8 +85,8 @@ export default function DeleteVehicleUnitClient({
           </h2>
 
           <p className={styles.modalBody}>
-            This will <strong>permanently delete</strong> the vehicle unit{" "}
-            <strong>{unitName}</strong>. This cannot be undone.
+            <strong>{unitName}</strong> goes to the <strong>Trash</strong>. You
+            can restore it from there within 30 days.
           </p>
 
           <div className={styles.confirmBlock}>
@@ -121,7 +122,7 @@ export default function DeleteVehicleUnitClient({
               onClick={handleDelete}
               disabled={!confirmMatch || isPending}
             >
-              {isPending ? "Deleting..." : "Yes, Delete Vehicle"}
+              {isPending ? "Moving..." : "Move to Trash"}
             </button>
           </div>
         </div>

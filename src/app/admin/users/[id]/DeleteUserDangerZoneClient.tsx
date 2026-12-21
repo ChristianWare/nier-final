@@ -44,7 +44,7 @@ export default function DeleteUserDangerZoneClient({
         return;
       }
 
-      toast.success("User deleted.");
+      toast.success("Moved to the Trash · Restore it within 30 days");
       setConfirmOpen(false);
       router.push(afterDeleteHref);
       router.refresh();
@@ -58,9 +58,9 @@ export default function DeleteUserDangerZoneClient({
       <div className={styles.dangerTop}>
         <div className='cardTitle h4'>Danger zone</div>
         <p className='subheading'>
-          Permanently delete this user and all related records (accounts,
-          sessions, notification settings).{" "}
-          <strong>This can&apos;t be undone.</strong>
+          Moves this person to the <strong>Trash</strong>, with their profile,
+          settings and sign-in links. Restore them from the Trash within 30
+          days; after that they&apos;re deleted for good.
         </p>
         <p className='miniNote'>
           Note: Users with existing bookings or driver assignments cannot be
@@ -74,8 +74,8 @@ export default function DeleteUserDangerZoneClient({
             Delete user
           </button>
         </div>
-        <div className='emptySmall colorRed fw700 uppercase'>
-          This is permanent. There is no recovery after deletion.
+        <div className='emptySmall'>
+          They can&apos;t sign in while they&apos;re in the Trash.
         </div>
       </div>
 
@@ -84,12 +84,8 @@ export default function DeleteUserDangerZoneClient({
           <div className='cardTitle h5'>Delete this user?</div>
 
           <p className='paragraph'>
-            You are about to permanently delete user{" "}
-            <strong>{displayName}</strong>.
-            <br />
-            <span className={styles.modalSubnote}>
-              This can&apos;t be undone.
-            </span>
+            <strong>{displayName}</strong> goes to the Trash. You can restore
+            them from there within 30 days.
           </p>
 
           <div className={styles.confirmBlock}>
@@ -110,7 +106,7 @@ export default function DeleteUserDangerZoneClient({
                 checked={ack}
                 onChange={(e) => setAck(e.target.checked)}
               />
-              <span>I understand this action cannot be undone.</span>
+              <span>I understand they can&apos;t sign in until restored.</span>
             </label>
           </div>
 
@@ -130,7 +126,7 @@ export default function DeleteUserDangerZoneClient({
               onClick={runDelete}
               disabled={isPending || !canDelete}
             >
-              {isPending ? "Deleting..." : "Confirm delete"}
+              {isPending ? "Moving..." : "Move to Trash"}
             </button>
           </div>
         </div>

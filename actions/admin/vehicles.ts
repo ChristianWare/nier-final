@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use server";
 
+import { moveToTrash } from "@/lib/trash/trash";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { auth } from "../../auth";
@@ -185,9 +186,11 @@ export async function toggleVehicle(vehicleId: string): Promise<ActionResult> {
 export async function deleteVehicle(vehicleId: string): Promise<ActionResult> {
   try {
     await requireAdmin();
-    await db.vehicle.delete({ where: { id: vehicleId } });
+    // Into the Trash (restorable for 30 days).
+    const trashed = await moveToTrash("vehicleCategory", vehicleId);
+    if (!trashed.ok) return { error: trashed.error };
     revalidatePath("/admin/vehicles");
-    return { success: "vehicle deleted" };
+    return { success: "Moved to the Trash" };
   } catch (e: any) {
     return { error: e?.message ?? "Something went wrong." };
   }

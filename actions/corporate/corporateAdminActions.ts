@@ -1,6 +1,7 @@
 // actions/corporate/corporateAdminActions.ts
 "use server";
 
+import { moveToTrash } from "@/lib/trash/trash";
 import { db } from "@/lib/db";
 import { auth } from "../../auth";
 import { revalidatePath } from "next/cache";
@@ -379,4 +380,15 @@ export async function resendCorporateWelcomeEmail(accountId: string) {
     console.error("resendCorporateWelcomeEmail error:", err);
     return { ok: false, error: "Failed to resend welcome email." };
   }
+}
+
+/** Delete a corporate account (into the Trash, restorable for 30 days).
+ *  Only one with no bookings, invoices or trips; otherwise close it. */
+export async function deleteCorporateAccount(accountId: string) {
+  const admin = await requireAdmin();
+  if (!admin) return { ok: false as const, error: "Not authorized" };
+  const res = await moveToTrash("corporateAccount", accountId);
+  if (!res.ok) return { ok: false as const, error: res.error };
+  revalidatePath("/admin/corporate");
+  return { ok: true as const };
 }

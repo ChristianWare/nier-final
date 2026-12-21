@@ -41,7 +41,7 @@ export default function DeleteAirportClient({
         return;
       }
 
-      toast.success("Airport deleted.");
+      toast.success("Airport moved to the Trash · Restore it within 30 days");
       setConfirmOpen(false);
       router.push("/admin/airports");
       router.refresh();
@@ -53,15 +53,15 @@ export default function DeleteAirportClient({
       <div className={`${styles.section} ${styles.dangerSection}`}>
         <div className={styles.sectionHeader}>
           <h2 className='h4'>Danger Zone</h2>
-          <p className='miniNote'>Irreversible actions for this airport</p>
+          <p className='miniNote'>Remove this airport</p>
         </div>
         <div className={styles.dangerCard}>
           <div className={styles.dangerTop}>
             <div className='emptyTitle'>Delete Airport</div>
             <p className='miniNote'>
-              Permanently delete <strong>{airportName}</strong> and remove it
-              from all service dropdowns.{" "}
-              <strong>This can&apos;t be undone.</strong>
+              Moves <strong>{airportName}</strong> to the Trash and out of the
+              service dropdowns. You can restore it from the Trash within 30
+              days.
             </p>
           </div>
           <div className={styles.btnContainer}>
@@ -83,12 +83,9 @@ export default function DeleteAirportClient({
           <div className='cardTitle h5'>Delete this airport?</div>
 
           <p className='paragraph'>
-            You are about to permanently delete <strong>{airportName}</strong>.
-            <br />
-            <span className={styles.modalSubnote}>
-              This will remove it from admin lists and all service type
-              dropdowns. This can&apos;t be undone.
-            </span>
+            <strong>{airportName}</strong> goes to the <strong>Trash</strong>{" "}
+            and out of the admin lists and service dropdowns. Restoring it puts
+            it back on the same services.
           </p>
 
           <div className={styles.confirmBlock}>
@@ -109,7 +106,7 @@ export default function DeleteAirportClient({
                 checked={ack}
                 onChange={(e) => setAck(e.target.checked)}
               />
-              <span>I understand this action cannot be undone.</span>
+              <span>I understand it leaves the service dropdowns.</span>
             </label>
           </div>
 
@@ -129,7 +126,7 @@ export default function DeleteAirportClient({
               onClick={runDelete}
               disabled={isPending || !canDelete}
             >
-              {isPending ? "Deleting..." : "Confirm delete"}
+              {isPending ? "Moving..." : "Move to Trash"}
             </button>
           </div>
         </div>

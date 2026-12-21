@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use server";
 
+import { moveToTrash } from "@/lib/trash/trash";
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { auth } from "../../auth";
@@ -35,7 +36,9 @@ export async function deleteVehicleCategory(categoryId: string): Promise<{
       };
     }
 
-    await db.vehicle.delete({ where: { id } });
+    // Into the Trash (restorable for 30 days).
+    const trashed = await moveToTrash("vehicleCategory", id);
+    if (!trashed.ok) return { ok: false, error: trashed.error };
 
     revalidatePath("/admin/vehicle-categories");
     revalidatePath(`/admin/vehicle-categories/${id}`);

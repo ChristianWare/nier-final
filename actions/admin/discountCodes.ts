@@ -1,6 +1,7 @@
 // actions/admin/discountCodes.ts
 "use server";
 
+import { moveToTrash } from "@/lib/trash/trash";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getAdminUserId } from "@/lib/sessionUser";
@@ -61,15 +62,12 @@ export async function setDiscountCodeActive(
   return { ok: true, id };
 }
 
-/** Only a code nobody has used can be deleted; a used one is turned off
- *  instead, so its history stays. */
+/** Only a code nobody has used can be deleted (into the Trash, for 30
+ *  days); a used one is turned off instead, so its history stays. */
 export async function deleteDiscountCode(id: string): Promise<Result> {
   if (!(await getAdminUserId())) return { error: "Unauthorized" };
-  const used = await db.booking.count({ where: { discountCodeId: id } });
-  if (used > 0) {
-    return { error: "This code has been used, so it can only be turned off." };
-  }
-  await db.discountCode.delete({ where: { id } });
+  const trashed = await moveToTrash("discountCode", id);
+  if (!trashed.ok) return { error: trashed.error };
   revalidatePath("/admin/discount-codes");
   return { ok: true, id };
 }

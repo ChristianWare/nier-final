@@ -65,7 +65,7 @@ export default function InquiriesTableClient({
       const res = await bulkDeleteInquiries(Array.from(selected));
       if (res.ok) {
         toast.success(
-          `${res.deletedCount} inquir${res.deletedCount === 1 ? "y" : "ies"} deleted.`,
+          `${res.deletedCount} inquir${res.deletedCount === 1 ? "y" : "ies"} moved to the Trash · Restore within 30 days`,
         );
         setSelected(new Set());
         setModalOpen(false);
@@ -245,8 +245,8 @@ export default function InquiriesTableClient({
           </h2>
 
           <p className={styles.modalBody}>
-            The following will be <strong>permanently deleted</strong>. This
-            cannot be undone.
+            These go to the <strong>Trash</strong>. You can restore them from
+            there within 30 days.
           </p>
 
           <div className={styles.deleteList}>
@@ -285,9 +285,7 @@ export default function InquiriesTableClient({
               onClick={handleConfirmDelete}
               disabled={isPending}
             >
-              {isPending
-                ? "Deleting..."
-                : `Yes, Delete ${selected.size === 1 ? "Inquiry" : `${selected.size} Inquiries`}`}
+              {isPending ? "Moving..." : "Move to Trash"}
             </button>
           </div>
         </div>

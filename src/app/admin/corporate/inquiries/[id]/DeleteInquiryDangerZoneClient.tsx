@@ -23,7 +23,7 @@ export default function DeleteInquiryDangerZoneClient({
     startTransition(async () => {
       const res = await deleteInquiry(inquiryId);
       if (res.ok) {
-        toast.success("Inquiry deleted.");
+        toast.success("Inquiry moved to the Trash · Restore it within 30 days");
         router.push("/admin/corporate/inquiries");
       } else {
         toast.error(res.error ?? "Failed to delete inquiry.");
@@ -37,7 +37,8 @@ export default function DeleteInquiryDangerZoneClient({
         <div className={styles.dangerTop}>
           <div className='cardTitle h4'>Danger Zone</div>
           <p className='subheading'>
-            Permanently delete this inquiry. This cannot be undone.
+            Moves this inquiry to the Trash. You can restore it from there
+            within 30 days.
           </p>
         </div>
         <button
@@ -62,12 +63,12 @@ export default function DeleteInquiryDangerZoneClient({
           <div className='cardTitle h5'>Delete this inquiry?</div>
 
           <p className='paragraph'>
-            This will <strong>permanently delete</strong> this corporate inquiry
-            and all associated data. This action cannot be undone.
+            This corporate inquiry goes to the <strong>Trash</strong>. You can
+            restore it from there within 30 days.
           </p>
 
           <div className={styles.dangerImpactBox}>
-            <strong>🚨 What gets deleted:</strong>
+            <strong>What goes to the Trash:</strong>
             <ul className={styles.impactList}>
               <li>All inquiry details and contact information</li>
               <li>Admin notes and review history</li>
@@ -109,7 +110,7 @@ export default function DeleteInquiryDangerZoneClient({
               onClick={handleDelete}
               disabled={isPending || !canDelete}
             >
-              {isPending ? "Deleting..." : "Confirm Delete"}
+              {isPending ? "Moving..." : "Move to Trash"}
             </button>
           </div>
         </div>

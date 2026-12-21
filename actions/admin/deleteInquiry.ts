@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use server";
 
-import { db } from "@/lib/db";
+import { moveToTrash } from "@/lib/trash/trash";
 import { revalidatePath } from "next/cache";
 import { auth } from "../../auth";
 
@@ -26,7 +26,9 @@ export async function deleteInquiry(inquiryId: string): Promise<{
     const id = String(inquiryId || "").trim();
     if (!id) return { ok: false, error: "Missing inquiry ID." };
 
-    await db.corporateInquiry.delete({ where: { id } });
+    // Into the Trash (restorable for 30 days).
+    const trashed = await moveToTrash("corporateInquiry", id);
+    if (!trashed.ok) return { ok: false, error: trashed.error };
 
     revalidatePath("/admin/corporate/inquiries");
     revalidatePath(`/admin/corporate/inquiries/${id}`);

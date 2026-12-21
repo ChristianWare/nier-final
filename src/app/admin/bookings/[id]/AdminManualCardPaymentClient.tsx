@@ -87,8 +87,8 @@ export default function AdminManualCardPaymentClient({
       >
         <strong>⚠️ Booking not approved</strong>
         <p style={{ margin: "6px 0 0", opacity: 0.9 }}>
-          You must approve this booking before taking payment. Go to the
-          Approval Status section above to approve it.
+          Approve this booking first, in the Approval step, then take payment
+          here.
         </p>
       </div>
     );

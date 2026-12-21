@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use server";
 
+import { moveToTrash } from "@/lib/trash/trash";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { auth } from "../../auth";
@@ -221,9 +222,11 @@ export async function toggleAirport(airportId: string): Promise<ActionResult> {
 export async function deleteAirport(airportId: string): Promise<ActionResult> {
   try {
     await requireAdmin();
-    await db.airport.delete({ where: { id: airportId } });
+    // Into the Trash (restorable for 30 days).
+    const trashed = await moveToTrash("airport", airportId);
+    if (!trashed.ok) return { error: trashed.error };
     revalidatePath("/admin/airports");
-    return { success: "Airport deleted" };
+    return { success: "Airport moved to the Trash" };
   } catch (e: any) {
     return { error: e?.message ?? "Something went wrong." };
   }

@@ -1354,3 +1354,22 @@ model DiscountCode {
   updatedAt   DateTime  @updatedAt
   bookings    Booking[]
 }
+
+/// Something the admin deleted (a user, driver, corporate account, inquiry,
+/// draft invoice, discount code, service, vehicle category, vehicle or
+/// airport), kept for 30 days so it can be restored from the Trash. `data`
+/// holds the deleted rows in the order they go back (see lib/trash).
+/// Bookings don't use this: they keep their own deletedAt.
+model TrashItem {
+  id          String   @id @default(cuid())
+  kind        String
+  entityId    String
+  label       String
+  detail      String?
+  data        Json
+  deletedAt   DateTime @default(now())
+  deletedById String?
+
+  @@index([kind])
+  @@index([deletedAt])
+}

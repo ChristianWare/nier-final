@@ -188,21 +188,23 @@
 }
 
 .checkboxBox {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   border-radius: 5px;
-  border: 2px solid var(--stroke);
+  border: 1px solid var(--check-off-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--white);
+  background: var(--check-off-bg);
+  box-shadow: var(--check-off-shadow);
   flex-shrink: 0;
   transition: all 0.15s ease;
 }
 
 .checkboxActive .checkboxBox {
-  background: var(--black);
-  border-color: var(--black);
+  background: var(--check-on-bg);
+  border-color: var(--check-on-border);
+  box-shadow: var(--check-on-shadow);
 }
 
 .checkmark {
