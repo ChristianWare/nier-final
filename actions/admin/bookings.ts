@@ -547,6 +547,7 @@ const AssignSchema = z.object({
   driverId: z.string().min(1),
   vehicleUnitId: z.string().optional().nullable(),
   driverPaymentCents: z.coerce.number().int().min(0).optional().nullable(),
+  driverTipCents: z.coerce.number().int().min(0).optional().nullable(),
 });
 
 export async function assignBooking(formData: FormData) {
@@ -556,8 +557,15 @@ export async function assignBooking(formData: FormData) {
     console.error("Assignment validation failed:", parsed.error);
     return { error: "Invalid assignment data." };
   }
-  const { bookingId, driverId, vehicleUnitId, driverPaymentCents } =
-    parsed.data;
+  const {
+    bookingId,
+    driverId,
+    vehicleUnitId,
+    driverPaymentCents,
+    driverTipCents,
+  } = parsed.data;
+  // Tip share is only changed when the form sends one.
+  const tipData = driverTipCents != null ? { driverTipCents } : {};
   const booking = await db.booking.findUnique({
     where: { id: bookingId },
     select: {
@@ -606,6 +614,7 @@ export async function assignBooking(formData: FormData) {
         driverId,
         vehicleUnitId: vehicleUnitId || null,
         driverPaymentCents: driverPaymentCents ?? null,
+        ...tipData,
         assignedById: actorId,
       },
       create: {
@@ -613,6 +622,7 @@ export async function assignBooking(formData: FormData) {
         driverId,
         vehicleUnitId: vehicleUnitId || null,
         driverPaymentCents: driverPaymentCents ?? null,
+        ...tipData,
         assignedById: actorId,
       },
     }),

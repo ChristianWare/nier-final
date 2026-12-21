@@ -117,9 +117,14 @@ export default function BookingCompletionChecklist({
     return (
       <div className={`${styles.container} ${styles.alert_complete}`}>
         <div className={styles.header}>
-          <span className={styles.icon}>🎉</span>
           <div className={styles.headerText}>
-            <h3 className={styles.title}>Booking Complete</h3>
+            <h3 className={styles.title}>
+              Booking{" "}
+              <span className={styles.titleEnd}>
+                Complete
+                <CheckIcon className={styles.icon} />
+              </span>
+            </h3>
             <p className={styles.subtitle}>
               This trip has been completed successfully
             </p>
@@ -257,19 +262,31 @@ export default function BookingCompletionChecklist({
       ? "critical"
       : "warning";
 
+  const titleText = allComplete
+    ? "Booking Ready"
+    : alertLevel === "critical"
+      ? "Action Required"
+      : "Booking Incomplete";
+  const titleHead = titleText.slice(0, titleText.lastIndexOf(" ") + 1);
+  const titleLast = titleText.slice(titleText.lastIndexOf(" ") + 1);
+
   return (
     <div className={`${styles.container} ${styles[`alert_${alertLevel}`]}`}>
       <div className={styles.header}>
-        <span className={styles.icon}>
-          {allComplete ? "✅" : alertLevel === "critical" ? "⚠️" : "📋"}
-        </span>
         <div className={styles.headerText}>
           <h3 className={styles.title}>
-            {allComplete
-              ? "Booking Ready"
-              : alertLevel === "critical"
-                ? "Action Required"
-                : "Booking Incomplete"}
+            {titleHead}
+            {/* The last word and the icon wrap together, never the icon alone */}
+            <span className={styles.titleEnd}>
+              {titleLast}
+              {allComplete ? (
+                <CheckIcon className={styles.icon} />
+              ) : alertLevel === "critical" ? (
+                <AlertIcon className={styles.icon} />
+              ) : (
+                <ListIcon className={styles.icon} />
+              )}
+            </span>
           </h3>
           <p className={styles.subtitle}>
             {allComplete
@@ -337,5 +354,65 @@ export default function BookingCompletionChecklist({
         </>
       )}
     </div>
+  );
+}
+
+/** Circle check (Booking Ready): the Check icon's SVG, without its
+ *  wrapping div so it can sit inside the heading. */
+function CheckIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke='currentColor'
+      strokeWidth={2}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      className={className}
+      aria-hidden='true'
+    >
+      <circle cx='12' cy='12' r='10' />
+      <path d='m9 12 2 2 4-4' />
+    </svg>
+  );
+}
+
+/** Warning triangle (Action Required). */
+function AlertIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke='currentColor'
+      strokeWidth={2}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      className={className}
+      aria-hidden='true'
+    >
+      <path d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3' />
+      <path d='M12 9v4' />
+      <path d='M12 17h.01' />
+    </svg>
+  );
+}
+
+/** Clipboard list (Booking Incomplete). */
+function ListIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke='currentColor'
+      strokeWidth={2}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      className={className}
+      aria-hidden='true'
+    >
+      <rect width='8' height='4' x='8' y='2' rx='1' />
+      <path d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2' />
+      <path d='M12 11h4M12 16h4M8 11h.01M8 16h.01' />
+    </svg>
   );
 }

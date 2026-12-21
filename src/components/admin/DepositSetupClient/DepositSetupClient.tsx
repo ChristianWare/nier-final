@@ -271,18 +271,22 @@ export default function DepositSetupClient({
         </div>
       )}
 
-      <button
-        type='button'
-        className='goodBtnii'
-        onClick={handleSave}
-        disabled={isPending}
-      >
-        {isPending
-          ? "Saving..."
-          : enabled
-            ? "Save deposit settings"
-            : "Disable deposit"}
-      </button>
+      {/* Off and never saved on: nothing to save. Saved on and switched
+          off here: the button saves it off. */}
+      {enabled || initialDepositMode ? (
+        <button
+          type='button'
+          className='goodBtnii'
+          onClick={handleSave}
+          disabled={isPending}
+        >
+          {isPending
+            ? "Saving..."
+            : enabled
+              ? "Save deposit settings"
+              : "Turn off deposit"}
+        </button>
+      ) : null}
     </div>
   );
 }

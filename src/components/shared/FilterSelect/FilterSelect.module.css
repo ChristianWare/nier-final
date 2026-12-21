@@ -1,0 +1,151 @@
+/* A filter dropdown (see FilterSelect.tsx), in the site's colours. */
+
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 3.8rem;
+  padding: 0.6rem 1.2rem 0.6rem 1.4rem;
+  border: 1px solid var(--stroke);
+  border-radius: 5px;
+  background: var(--white);
+  color: var(--black);
+  font-family: inherit;
+  font-size: 1.4rem;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.button[data-open],
+.button:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.label {
+  color: var(--paragraph);
+  font-size: 1.3rem;
+}
+
+.value {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chevron {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate 0.2s ease;
+}
+
+.button[data-open] .chevron {
+  rotate: 180deg;
+}
+
+/* The menu: fixed to the screen, under the button. */
+.menu {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  gap: 0.2rem;
+  max-height: min(32rem, 60vh);
+  margin: 0;
+  padding: 0.6rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background: var(--white);
+  box-shadow: 0 1.2rem 3.2rem rgba(15, 15, 17, 0.16);
+  animation: drop 0.16s ease-out;
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 4px;
+  color: var(--black);
+  font-size: 1.4rem;
+  line-height: 1.2;
+  letter-spacing: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.option[data-active] {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+.option[aria-selected="true"] {
+  font-weight: 600;
+}
+
+.optionLabel {
+  flex: 1;
+}
+
+.count {
+  min-width: 2.2rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--black) 7%, transparent);
+  font-size: 1.2rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.tick {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  visibility: hidden;
+}
+
+.option[aria-selected="true"] .tick {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .button:hover {
+    border-color: var(--strokeii, var(--stroke));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
+
+  .chevron {
+    transition: none;
+  }
+}

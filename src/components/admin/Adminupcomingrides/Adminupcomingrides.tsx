@@ -1,5 +1,6 @@
 "use client";
 
+import FilterSelect from "@/components/shared/FilterSelect/FilterSelect";
 import styles from "./Adminupcomingrides.module.css";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -261,42 +262,31 @@ export default function AdminUpcomingRides({
         </div>
 
         <div className={styles.controls}>
-          <div className={styles.tabs} role='tablist' aria-label='Time period'>
-            {(["week", "month", "year", "all"] as TimePeriod[]).map((p) => (
-              <button
-                key={p}
-                type='button'
-                className={`tab ${timePeriod === p ? "tabActive" : ""}`}
-                onClick={() => setTimePeriod(p)}
-              >
-                {p === "week"
-                  ? `This Week (${counts.week})`
-                  : p === "month"
-                    ? `This Month (${counts.month})`
-                    : p === "year"
-                      ? `This Year (${counts.year})`
-                      : `All (${counts.total})`}
-              </button>
-            ))}
-          </div>
-          <div
-            className={styles.tabs}
-            role='tablist'
-            aria-label='Assignment filter'
-          >
-            {(["all", "assigned", "unassigned"] as AssignmentFilter[]).map(
-              (f) => (
-                <button
-                  key={f}
-                  type='button'
-                  className={`tab ${assignmentFilter === f ? "tabActive" : ""}`}
-                  onClick={() => setAssignmentFilter(f)}
-                >
-                  {f.charAt(0).toUpperCase() + f.slice(1)}
-                </button>
-              ),
-            )}
-          </div>
+          <FilterSelect
+            label='When'
+            value={timePeriod}
+            onChange={setTimePeriod}
+            options={[
+              { value: "week", label: "This week", count: counts.week },
+              { value: "month", label: "This month", count: counts.month },
+              { value: "year", label: "This year", count: counts.year },
+              { value: "all", label: "All", count: counts.total },
+            ]}
+          />
+          <FilterSelect
+            label='Driver'
+            value={assignmentFilter}
+            onChange={setAssignmentFilter}
+            options={[
+              { value: "all", label: "All" },
+              { value: "assigned", label: "Assigned", count: counts.assigned },
+              {
+                value: "unassigned",
+                label: "Unassigned",
+                count: counts.unassigned,
+              },
+            ]}
+          />
         </div>
 
         <div className={styles.statsRow}>

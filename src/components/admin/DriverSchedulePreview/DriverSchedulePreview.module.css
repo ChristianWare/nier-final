@@ -24,7 +24,10 @@
 }
 
 .headerIcon {
-  font-size: 1.4rem;
+  flex-shrink: 0;
+  width: 1.8rem;
+  height: 1.8rem;
+  color: var(--accent);
 }
 
 .headerTitle {

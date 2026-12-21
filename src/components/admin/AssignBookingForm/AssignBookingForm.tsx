@@ -2,7 +2,7 @@
 "use client";
 
 import styles from "./AssignBookingForm.module.css";
-import { useTransition, useState, useCallback } from "react";
+import { useTransition, useState, useCallback, useEffect } from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import {
@@ -13,6 +13,7 @@ import Button from "@/components/shared/Button/Button";
 import Modal from "@/components/shared/Modal/Modal";
 import DriverSchedulePreview from "../DriverSchedulePreview/DriverSchedulePreview";
 import { useDirtyForm } from "@/components/shared/DirtyFormProvider/DirtyFormProvider";
+import { useAssignmentPay } from "../AssignmentPay/AssignmentPayContext";
 
 export default function AssignBookingForm({
   bookingId,
@@ -56,9 +57,12 @@ export default function AssignBookingForm({
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
-  /* ── Lock / Unlock state ── */
-  const [isEditing, setIsEditing] = useState(false);
+  /* ── Lock / Unlock state ──
+     Nothing assigned yet: the fields are open straight away. Once a driver
+     and vehicle are saved they lock behind Edit Assignment. */
+  const [isEditing, setIsEditing] = useState(!currentDriverId);
   const [justSaved, setJustSaved] = useState(false);
+  const linked = useAssignmentPay();
 
   const [showUnassignModal, setShowUnassignModal] = useState(false);
 
@@ -163,6 +167,17 @@ export default function AssignBookingForm({
       fd.set("driverTipCents", String(currentDriverTipCents));
     }
 
+    // First assignment: save the pay picked in Driver Pay with it
+    const pending = linked?.pendingPay.current;
+    if (!hasAssignment && pending) {
+      if (pending.paymentCents != null && pending.paymentCents > 0) {
+        fd.set("driverPaymentCents", String(pending.paymentCents));
+      }
+      if (pending.tipCents != null) {
+        fd.set("driverTipCents", String(pending.tipCents));
+      }
+    }
+
     startTransition(() => {
       assignBooking(fd).then((res) => {
         if (res?.error) return toast.error(res.error);
@@ -197,11 +212,28 @@ export default function AssignBookingForm({
       setJustSaved(true);
       setTimeout(() => {
         setJustSaved(false);
-        setIsEditing(false);
+        // Nothing assigned now, so the fields stay open
+        setIsEditing(true);
       }, 2000);
       router.refresh();
     });
   }
+
+  // Let the button under Driver Pay run this save (first assignment only)
+  useEffect(() => {
+    if (!linked) return;
+    linked.assign.current = handleSave;
+  });
+  useEffect(() => {
+    if (!linked) return;
+    linked.setAssignReady(true);
+    return () => linked.setAssignReady(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    linked?.setAssignPending(isPending);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPending]);
 
   const isDirty =
     isEditing &&
@@ -221,16 +253,25 @@ export default function AssignBookingForm({
     }
 
     if (isEditing) {
+      // First assignment with Driver Pay below: its button saves both
+      if (!hasAssignment && linked) return null;
+
       return (
         <div className={styles.sectionActionsRow}>
           <Button
             disabled={isPending}
             type='button'
-            text={isPending ? "Saving..." : "Save Changes"}
+            text={
+              isPending
+                ? "Saving..."
+                : hasAssignment
+                  ? "Save Changes"
+                  : "Assign Driver + Vehicle"
+            }
             btnType='blackReg'
             onClick={handleSave}
           />
-          {!isPending && (
+          {hasAssignment && !isPending && (
             <Button
               text='Cancel'
               btnType='redReg'

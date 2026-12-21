@@ -1,12 +1,13 @@
 "use client";
 
 import styles from "./DriverPayForm.module.css";
-import { useTransition, useState, useCallback } from "react";
+import { useTransition, useState, useCallback, useEffect } from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import { updateDriverPayAction } from "../../../../actions/admin/updateDriverPayAction";
 import Button from "@/components/shared/Button/Button";
 import { useDirtyForm } from "@/components/shared/DirtyFormProvider/DirtyFormProvider";
+import { useAssignmentPay } from "../AssignmentPay/AssignmentPayContext";
 
 function formatMoney(cents: number, currency = "USD") {
   const n = cents / 100;
@@ -53,9 +54,13 @@ export default function DriverPayForm({
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
-  /* ── Lock / Unlock state ── */
-  const [isEditing, setIsEditing] = useState(false);
+  /* ── Lock / Unlock state ──
+     No pay saved yet (or no driver yet): open straight away. Saved pay
+     locks behind Edit Driver Pay. */
+  const hasSavedPay = (currentDriverPaymentCents ?? 0) > 0;
+  const [isEditing, setIsEditing] = useState(!hasSavedPay);
   const [justSaved, setJustSaved] = useState(false);
+  const linked = useAssignmentPay();
 
   const [driverPayment, setDriverPayment] = useState<string>(
     centsToDollars(currentDriverPaymentCents),
@@ -95,6 +100,9 @@ export default function DriverPayForm({
   if (currentDriverPaymentCents !== prevPropPaymentCents) {
     setPrevPropPaymentCents(currentDriverPaymentCents);
     setDriverPayment(centsToDollars(currentDriverPaymentCents));
+    // Pay saved elsewhere (with the assignment): lock it. Pay cleared
+    // (driver unassigned): open it again.
+    if (!justSaved) setIsEditing(!((currentDriverPaymentCents ?? 0) > 0));
   }
 
   if (currentDriverTipCents !== prevPropTipCents) {
@@ -132,8 +140,18 @@ export default function DriverPayForm({
   const driverTipCents = getDriverTipCents();
   const totalDriverEarnings = currentPaymentCents + driverTipCents;
 
+  // Before a driver is assigned, hand the picked pay to the assignment save
+  useEffect(() => {
+    if (!linked) return;
+    linked.pendingPay.current = hasDriver
+      ? { paymentCents: null, tipCents: null }
+      : {
+          paymentCents: dollarsToCents(driverPayment),
+          tipCents: tipCents > 0 ? driverTipCents : null,
+        };
+  }, [linked, hasDriver, driverPayment, driverTipCents, tipCents]);
+
   const isDirty =
-    hasDriver &&
     isEditing &&
     ((dollarsToCents(driverPayment) ?? 0) !==
       (currentDriverPaymentCents ?? 0) ||
@@ -218,25 +236,35 @@ export default function DriverPayForm({
     });
   }
 
-  // If no driver assigned, show disabled state
-  if (!hasDriver) {
-    return (
-      <div className={styles.noDriverMessage}>
-        <div className={styles.noDriverIcon}>🚗</div>
-        <div className={styles.noDriverText}>
-          <strong>No driver assigned yet</strong>
-          <p>Assign a driver and vehicle above before setting driver pay.</p>
-        </div>
-      </div>
-    );
-  }
-
   /* ── Section action buttons ── */
   const renderActions = () => {
     if (justSaved) {
       return (
         <div className={styles.sectionActionsRow}>
           <Button text='Saved ✓' btnType='greenReg' type='button' disabled />
+        </div>
+      );
+    }
+
+    // No driver yet: one button saves the driver, vehicle and this pay
+    if (!hasDriver) {
+      const canAssign = !!linked?.assignReady;
+      return (
+        <div className={styles.sectionActionsRow}>
+          <Button
+            disabled={!canAssign || linked?.assignPending}
+            type='button'
+            text={
+              linked?.assignPending ? "Saving..." : "Assign Driver + Vehicle"
+            }
+            btnType='blackReg'
+            onClick={() => linked?.assign.current?.()}
+          />
+          <span className='miniNote'>
+            {canAssign
+              ? "Saves the driver and vehicle above with this pay. Pay is optional: you can set it later."
+              : "Add a driver first, then the pay is saved when you assign them."}
+          </span>
         </div>
       );
     }
@@ -251,7 +279,7 @@ export default function DriverPayForm({
             btnType='blackReg'
             onClick={handleSave}
           />
-          {!isPending && (
+          {hasSavedPay && !isPending && (
             <Button
               text='Cancel'
               btnType='redReg'

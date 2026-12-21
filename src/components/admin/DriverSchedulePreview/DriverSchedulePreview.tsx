@@ -1,5 +1,6 @@
 "use client";
 
+import Calendar from "@/components/shared/icons/Calendar/Calendar";
 import styles from "./DriverSchedulePreview.module.css";
 import { useEffect, useState } from "react";
 import { getDriverSchedule } from "../../../../actions/admin/bookings";
@@ -188,7 +189,7 @@ export default function DriverSchedulePreview({
     <div className={styles.container}>
       <div className={styles.header}>
         <div className={styles.headerLeft}>
-          <span className={styles.headerIcon}>📅</span>
+          <Calendar className={styles.headerIcon} aria-hidden='true' />
           <span className={styles.headerTitle}>
             {driverName}&apos;s Schedule for {dateLabel}
           </span>

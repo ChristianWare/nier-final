@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
+import FilterSelect from "@/components/shared/FilterSelect/FilterSelect";
 import styles from "./AdminActivityFeed.module.css";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -259,8 +260,11 @@ export default function AdminActivityFeed({
         </div>
 
         <div className={styles.controls}>
-          <div className={styles.tabs} role='tablist' aria-label='Kind filter'>
-            {(
+          <FilterSelect
+            label='Show'
+            value={kindBucket}
+            onChange={setKindBucket}
+            options={(
               [
                 "all",
                 "status",
@@ -268,17 +272,12 @@ export default function AdminActivityFeed({
                 "payment_received",
                 "payment_link_sent",
               ] as KindBucket[]
-            ).map((b) => (
-              <button
-                key={b}
-                type='button'
-                className={`tab ${kindBucket === b ? "tabActive" : ""}`}
-                onClick={() => setKindBucket(b)}
-              >
-                {kindBucketLabel(b)}
-              </button>
-            ))}
-          </div>
+            ).map((b) => ({
+              value: b,
+              label: kindBucketLabel(b),
+              count: b === "all" ? derived.counts.total : derived.counts[b],
+            }))}
+          />
 
           {/* <div className={styles.tabs} role='tablist' aria-label='Tone filter'>
             {(

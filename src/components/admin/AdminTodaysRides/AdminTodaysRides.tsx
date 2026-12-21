@@ -1,5 +1,6 @@
 "use client";
 
+import Calendar from "@/components/shared/icons/Calendar/Calendar";
 import styles from "./AdminTodaysRides.module.css";
 import Link from "next/link";
 
@@ -254,7 +255,7 @@ export default function AdminTodaysRides({
 
       {items.length === 0 ? (
         <div className={styles.emptyState}>
-          <div className={styles.emptyIcon}>📅</div>
+          <Calendar className={styles.emptyIcon} aria-hidden='true' />
           <p className={styles.emptyText}>No rides scheduled for today.</p>
           <Link href='/admin/bookings/new' className='primaryBtn'>
             Create a booking

@@ -1,6 +1,7 @@
 "use client";
 
 import styles from "./AdminOutstandingBalances.module.css";
+import FilterSelect from "@/components/shared/FilterSelect/FilterSelect";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -178,57 +179,30 @@ export default function AdminOutstandingBalances({
         </div>
 
         <div className={styles.controls}>
-          <div className={styles.tabs} role='tablist' aria-label='Balance type'>
-            <button
-              type='button'
-              className={`tab ${balanceFilter === "all" ? "tabActive" : ""}`}
-              onClick={() => setBalanceFilter("all")}
-            >
-              All ({counts.total})
-            </button>
-            <button
-              type='button'
-              className={`tab ${balanceFilter === "unpaid" ? "tabActive" : ""}`}
-              onClick={() => setBalanceFilter("unpaid")}
-            >
-              Never Paid ({counts.unpaid})
-            </button>
-            <button
-              type='button'
-              className={`tab ${balanceFilter === "partial" ? "tabActive" : ""}`}
-              onClick={() => setBalanceFilter("partial")}
-            >
-              Balance Due ({counts.partial})
-            </button>
-          </div>
-
-          <div
-            className={styles.tabs}
-            role='tablist'
-            aria-label='Urgency filter'
-          >
-            <button
-              type='button'
-              className={`tab ${urgencyFilter === "all" ? "tabActive" : ""}`}
-              onClick={() => setUrgencyFilter("all")}
-            >
-              All
-            </button>
-            <button
-              type='button'
-              className={`tab ${urgencyFilter === "within24h" ? "tabActive" : ""}`}
-              onClick={() => setUrgencyFilter("within24h")}
-            >
-              Within 24h ({counts.within24h})
-            </button>
-            <button
-              type='button'
-              className={`tab ${urgencyFilter === "future" ? "tabActive" : ""}`}
-              onClick={() => setUrgencyFilter("future")}
-            >
-              Future
-            </button>
-          </div>
+          <FilterSelect
+            label='Balance'
+            value={balanceFilter}
+            onChange={setBalanceFilter}
+            options={[
+              { value: "all", label: "All", count: counts.total },
+              { value: "unpaid", label: "Never paid", count: counts.unpaid },
+              { value: "partial", label: "Balance due", count: counts.partial },
+            ]}
+          />
+          <FilterSelect
+            label='Pickup'
+            value={urgencyFilter}
+            onChange={setUrgencyFilter}
+            options={[
+              { value: "all", label: "Any time" },
+              {
+                value: "within24h",
+                label: "Within 24h",
+                count: counts.within24h,
+              },
+              { value: "future", label: "Later" },
+            ]}
+          />
         </div>
 
         <div className={styles.statsRow}>

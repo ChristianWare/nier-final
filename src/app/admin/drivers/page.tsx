@@ -198,6 +198,13 @@ export default async function AdminDriversPage({
     <section className={styles.container}>
       <header className={styles.header}>
         <h1 className={`${styles.heading} h2`}>Drivers</h1>
+        <div className={styles.headerActions}>
+          <Button
+            href='/admin/drivers/new'
+            text='New driver'
+            btnType='blackReg'
+          />
+        </div>
         <p className={styles.subcopy}>
           Rides, completion and pay for every driver. Pay defaults to each
           driver&apos;s rate on the ride&apos;s full price, and tips go to the
@@ -336,8 +343,9 @@ export default async function AdminDriversPage({
         <div className={styles.blockHead}>
           <h2 className='cardTitle h5'>All drivers</h2>
           <span className='miniNote'>
-            Everyone with the Driver role. To add a driver, have them sign up,
-            then give them the Driver role on the{" "}
+            Everyone with the Driver role. Add one with{" "}
+            <Link href='/admin/drivers/new'>New driver</Link>, or give someone
+            who already has an account the Driver role on the{" "}
             <Link href='/admin/users'>Users</Link> page.
           </span>
         </div>

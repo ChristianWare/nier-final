@@ -151,8 +151,8 @@ export default function SendPaymentLinkButton({
       <div className={styles.notApprovedBanner}>
         <strong>⚠️ Booking not approved</strong>
         <p>
-          Approve this booking before sending a payment link. See the Approval
-          section above.
+          Approve this booking first, in the Approval step, then send the
+          payment link here.
         </p>
       </div>
     );

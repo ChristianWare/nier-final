@@ -26,6 +26,7 @@ import FlightStatusCard from "@/components/admin/FlightStatusCard/FlightStatusCa
 import ApproveRouteClient from "./ApproveRouteClient";
 import ApprovePriceClient from "./ApprovePriceClient";
 import DriverPayForm from "@/components/admin/DriverPayForm/DriverPayForm";
+import { AssignmentPayProvider } from "@/components/admin/AssignmentPay/AssignmentPayContext";
 import InvoiceSection from "@/app/dashboard/trips/[id]/InvoiceSection";
 import { getCorporateInvoiceData } from "../../../../../actions/corporate/getCorporateInvoiceData";
 import type { InvoiceData, InvoiceLineItem } from "@/lib/invoice/types";
@@ -1401,7 +1402,7 @@ export default async function AdminBookingDetailPage({
       isComplete: assignIsComplete,
       sectionId: "assign-section",
       content: (
-        <>
+        <AssignmentPayProvider>
           {drivers.length === 0 ? (
             <div className={styles.muted}>
               No drivers yet. Create users and assign DRIVER role in{" "}
@@ -1471,11 +1472,33 @@ export default async function AdminBookingDetailPage({
             tipCents={tipCents}
             hasDriver={hasDriver}
           />
-        </>
+        </AssignmentPayProvider>
       ),
     },
 
-    // ── 4. Payment (includes deposit, payments, invoice, refund) ─────────────
+    // ── 4. Approval (before Payment: the link goes out once approved) ───────
+    {
+      id: "approval",
+      label: "Approval",
+      isComplete: approvalIsComplete,
+      sectionId: "approval-section",
+      content: isTrashed ? (
+        <p className='emptySmall'>
+          Restore this booking to change its approval.
+        </p>
+      ) : (
+        <ApprovalToggleClient
+          bookingId={booking.id}
+          isApproved={isApproved}
+          isDeclined={isDeclined}
+          isPaid={isPaid}
+          bookingStatus={booking.status}
+          declineReason={booking.declineReason}
+        />
+      ),
+    },
+
+    // ── 5. Payment (includes deposit, payments, invoice, refund) ─────────────
     {
       id: "payment",
       label: "Payment",
@@ -1772,7 +1795,7 @@ export default async function AdminBookingDetailPage({
                   className='miniNote'
                   style={{ marginTop: 6, marginBottom: "1.6rem" }}
                 >
-                  Charge the customer&apos;s saved card directly \u2014 no
+                  Charge the customer&apos;s saved card directly, no
                   payment link required.
                 </div>
                 {!savedCard?.hasCard && (
@@ -1868,28 +1891,6 @@ export default async function AdminBookingDetailPage({
             </div>
           )}
         </>
-      ),
-    },
-
-    // ── 5. Approval (last) ───────────────────────────────────────────────────
-    {
-      id: "approval",
-      label: "Approval",
-      isComplete: approvalIsComplete,
-      sectionId: "approval-section",
-      content: isTrashed ? (
-        <p className='emptySmall'>
-          Restore this booking to change its approval.
-        </p>
-      ) : (
-        <ApprovalToggleClient
-          bookingId={booking.id}
-          isApproved={isApproved}
-          isDeclined={isDeclined}
-          isPaid={isPaid}
-          bookingStatus={booking.status}
-          declineReason={booking.declineReason}
-        />
       ),
     },
   ];

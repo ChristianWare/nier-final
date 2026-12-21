@@ -28,9 +28,19 @@
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }
 
+/* The title, then its icon right after the last word (an SVG in the
+   title's colour, sized to the title). */
+.titleEnd {
+  color: inherit;
+  white-space: nowrap;
+}
+
 .icon {
-  font-size: 24px;
-  flex-shrink: 0;
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.25em;
+  vertical-align: -0.05em;
 }
 
 .headerText {
