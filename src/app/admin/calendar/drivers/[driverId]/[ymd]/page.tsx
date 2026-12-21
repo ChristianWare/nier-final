@@ -453,11 +453,14 @@ export default async function AdminCalendarDriverDayPage(props: {
                           style={{ position: "absolute", inset: 0, zIndex: 5 }}
                         />
                         <div className={styles.pickupMeta}>
-<StatusTip status={b.status} paid={statusDisplay === "Payment received"}>
-                          <span className={`badge badge_${statusTone}`}>
-                            {statusDisplay}
-                          </span>
-</StatusTip>
+                          <StatusTip
+                            status={b.status}
+                            paid={statusDisplay === "Payment received"}
+                          >
+                            <span className={`badge badge_${statusTone}`}>
+                              {statusDisplay}
+                            </span>
+                          </StatusTip>
                         </div>
                       </td>
 

@@ -418,13 +418,13 @@ export default async function DriverProfilePage() {
                               zIndex: 5,
                             }}
                           />
-<StatusTip status={b.status} audience="driver">
-                          <span
-                            className={`badge badge_${badgeTone(b.status)}`}
-                          >
-                            {statusLabel(b.status)}
-                          </span>
-</StatusTip>
+                          <StatusTip status={b.status} audience='driver'>
+                            <span
+                              className={`badge badge_${badgeTone(b.status)}`}
+                            >
+                              {statusLabel(b.status)}
+                            </span>
+                          </StatusTip>
                         </td>
                         <td
                           className={styles.td}

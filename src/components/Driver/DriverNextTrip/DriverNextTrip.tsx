@@ -191,11 +191,11 @@ export default function DriverNextTrip({
         <h2 className='cardTitle h4'>Next trip</h2>
         <div className={styles.tags}>
           <span className={styles.timePill}>{pickup.rel}</span>
-<StatusTip status={trip.status} audience="driver">
-          <span className={`badge badge_${tone}`}>
-            {prettyStatus(trip.status)}
-          </span>
-</StatusTip>
+          <StatusTip status={trip.status} audience='driver'>
+            <span className={`badge badge_${tone}`}>
+              {prettyStatus(trip.status)}
+            </span>
+          </StatusTip>
         </div>
       </header>
 

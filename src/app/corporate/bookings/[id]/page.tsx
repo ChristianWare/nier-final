@@ -331,11 +331,11 @@ export default async function CorporateBookingDetailPage({
         <div className={styles.summary}>
           <div className={styles.summaryTags}>
             {rel ? <span className={styles.relPill}>{rel}</span> : null}
-<StatusTip status={currentStatus} audience="rider">
-            <span className={`badge badge_${currentStatusTone}`}>
-              {currentStatusLabel}
-            </span>
-</StatusTip>
+            <StatusTip status={currentStatus} audience='rider'>
+              <span className={`badge badge_${currentStatusTone}`}>
+                {currentStatusLabel}
+              </span>
+            </StatusTip>
             <span className="badge badge_neutral">Corporate billing</span>
           </div>
           <h1 className={styles.summaryTime}>{pickupTime}</h1>

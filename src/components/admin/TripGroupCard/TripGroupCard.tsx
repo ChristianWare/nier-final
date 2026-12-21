@@ -143,9 +143,9 @@ export default function TripGroupCard({
                   {truncate(leg.pickupAddress)} → {truncate(leg.dropoffAddress)}
                 </div>
                 <div className={styles.legMeta}>
-<StatusTip status={leg.status}>
-                  {statusBadge(leg.status)}
-</StatusTip>
+                  <StatusTip status={leg.status}>
+                    {statusBadge(leg.status)}
+                  </StatusTip>
                   {leg.priceApproved ? (
                     <span className={styles.priceApproved}>
                       ✅ ${centsToUsd(leg.totalCents)}

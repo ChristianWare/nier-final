@@ -139,13 +139,13 @@ export default function DriverOverview({
         >
           <div className={styles.nextTripHeader}>
             <span className={styles.nextTripLabel}>📍 NEXT TRIP</span>
-<StatusTip status={nextTrip.status} audience="driver">
-            <span
-              className={`${styles.badge} ${statusBadgeClass(nextTrip.status)}`}
-            >
-              {statusLabel(nextTrip.status)}
-            </span>
-</StatusTip>
+            <StatusTip status={nextTrip.status} audience='driver'>
+              <span
+                className={`${styles.badge} ${statusBadgeClass(nextTrip.status)}`}
+              >
+                {statusLabel(nextTrip.status)}
+              </span>
+            </StatusTip>
           </div>
           <div className={styles.nextTripTime}>
             {formatDateTime(nextTrip.pickupAt, timeZone)}
@@ -199,13 +199,13 @@ export default function DriverOverview({
                   <div className={styles.tripItemTime}>
                     {formatTime(trip.pickupAt, timeZone)}
                   </div>
-<StatusTip status={trip.status} audience="driver">
-                  <span
-                    className={`${styles.badge} ${styles.badgeSmall} ${statusBadgeClass(trip.status)}`}
-                  >
-                    {statusLabel(trip.status)}
-                  </span>
-</StatusTip>
+                  <StatusTip status={trip.status} audience='driver'>
+                    <span
+                      className={`${styles.badge} ${styles.badgeSmall} ${statusBadgeClass(trip.status)}`}
+                    >
+                      {statusLabel(trip.status)}
+                    </span>
+                  </StatusTip>
                 </div>
                 <div className={styles.tripItemRight}>
                   <div className={styles.tripItemService}>

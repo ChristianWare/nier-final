@@ -313,13 +313,13 @@ export default function AdminIncompleteRides({
                       <div
                         className={`${styles.cellInner} ${styles.statusStack}`}
                       >
-<StatusTip status={b.status}>
-                        <span
-                          className={`${styles.badge} ${styles[`badge_${tone}`]}`}
-                        >
-                          {statusBadge(b.status).label}
-                        </span>
-</StatusTip>
+                        <StatusTip status={b.status}>
+                          <span
+                            className={`${styles.badge} ${styles[`badge_${tone}`]}`}
+                          >
+                            {statusBadge(b.status).label}
+                          </span>
+                        </StatusTip>
                         {b.payment ? <PaymentTag payment={b.payment} /> : null}
                       </div>
                     </td>

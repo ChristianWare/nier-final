@@ -201,11 +201,11 @@ export default function DashboardTrips({
               <article key={t.id} className={styles.card}>
                 <header className={styles.cardTop}>
                   <h2 className={`cardTitle h4`}>Trip</h2>
-<StatusTip status={t.status} audience="rider">
-                  <span className={`badge badge_${badgeTone(t.status)}`}>
-                    {statusLabel(t.status)}
-                  </span>
-</StatusTip>
+                  <StatusTip status={t.status} audience='rider'>
+                    <span className={`badge badge_${badgeTone(t.status)}`}>
+                      {statusLabel(t.status)}
+                    </span>
+                  </StatusTip>
                 </header>
 
                 <div className={styles.tripMeta}>
@@ -266,11 +266,11 @@ export default function DashboardTrips({
                     <div className='val'>
                       {moneyFromCents(t.totalCents, t.currency)}
                       {t.payment ? (
-<PaymentStatusTip status={t.payment.status}>
-                        <span className={styles.pill}>
-                          {paymentLabel(t.payment.status)}
-                        </span>
-</PaymentStatusTip>
+                        <PaymentStatusTip status={t.payment.status}>
+                          <span className={styles.pill}>
+                            {paymentLabel(t.payment.status)}
+                          </span>
+                        </PaymentStatusTip>
                       ) : null}
                     </div>
                   </div>

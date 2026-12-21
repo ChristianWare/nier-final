@@ -307,13 +307,13 @@ export default function DriverSchedulePreview({
                     </span>
                   </div>
                   <div className={styles.tripMeta}>
-<StatusTip status={trip.status}>
-                    <span
-                      className={`${styles.tripStatus} ${styles[`status_${trip.status}`]}`}
-                    >
-                      {statusLabel(trip.status)}
-                    </span>
-</StatusTip>
+                    <StatusTip status={trip.status}>
+                      <span
+                        className={`${styles.tripStatus} ${styles[`status_${trip.status}`]}`}
+                      >
+                        {statusLabel(trip.status)}
+                      </span>
+                    </StatusTip>
                     {trip.durationMinutes && (
                       <span className={styles.tripDuration}>
                         ~{trip.durationMinutes} min

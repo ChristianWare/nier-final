@@ -313,13 +313,13 @@ export default async function DriverTripDetailPage({
         <div className={styles.summary}>
           <div className={styles.summaryTags}>
             {rel ? <span className={styles.relPill}>{rel}</span> : null}
-<StatusTip status={currentStatus} audience="driver">
-            <span
-              className={`badge badge_${STATUS_TONE[currentStatus] ?? "neutral"}`}
-            >
-              {statusLabel}
-            </span>
-</StatusTip>
+            <StatusTip status={currentStatus} audience='driver'>
+              <span
+                className={`badge badge_${STATUS_TONE[currentStatus] ?? "neutral"}`}
+              >
+                {statusLabel}
+              </span>
+            </StatusTip>
           </div>
           <h1 className={styles.summaryTime}>{pickupTime}</h1>
           <p className={styles.summaryDate}>{pickupDate}</p>

@@ -227,11 +227,11 @@ export default async function DriverScheduleDayPage({
                   <div className={styles.tripTime}>
                     {formatTime(trip.pickupAt, companyTz)}
                   </div>
-<StatusTip status={trip.status} audience="driver">
-                  <span className={`badge badge_${badgeTone(trip.status)}`}>
-                    {statusLabel(trip.status)}
-                  </span>
-</StatusTip>
+                  <StatusTip status={trip.status} audience='driver'>
+                    <span className={`badge badge_${badgeTone(trip.status)}`}>
+                      {statusLabel(trip.status)}
+                    </span>
+                  </StatusTip>
                 </div>
 
                 <div className={styles.tripBody}>

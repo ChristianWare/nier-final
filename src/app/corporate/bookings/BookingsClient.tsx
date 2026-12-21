@@ -380,13 +380,13 @@ export default function BookingsClient({
                       )}
                     </td>
                     <td className={styles.td}>
-<StatusTip status={b.status} audience="rider">
-                      <span
-                        className={`${styles.badge} ${statusBadgeClass(b.status)}`}
-                      >
-                        {statusLabel(b.status)}
-                      </span>
-</StatusTip>
+                      <StatusTip status={b.status} audience='rider'>
+                        <span
+                          className={`${styles.badge} ${statusBadgeClass(b.status)}`}
+                        >
+                          {statusLabel(b.status)}
+                        </span>
+                      </StatusTip>
                     </td>
                     <td className={`${styles.td} ${styles.tdRight}`}>
                       {b.totalCents > 0 ? formatMoney(b.totalCents) : "—"}

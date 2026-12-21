@@ -890,11 +890,12 @@ export default async function CorporateBookingsPage({
                               isPaid &&
                               (b.status === "CONFIRMED" ||
                                 b.status === "PENDING_PAYMENT")
-                            }>
-                          <span className={`badge badge_${displayTone}`}>
-                            {displayStatus}
-                          </span>
-</StatusTip>
+                            }
+                          >
+                            <span className={`badge badge_${displayTone}`}>
+                              {displayStatus}
+                            </span>
+                          </StatusTip>
                         </div>
                       </td>
 

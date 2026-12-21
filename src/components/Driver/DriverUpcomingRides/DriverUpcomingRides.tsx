@@ -182,13 +182,13 @@ export default function DriverUpcomingRides({
                         tabIndex={-1}
                       />
                       <div className={styles.cellInner}>
-<StatusTip status={b.status} audience="driver">
-                        <span
-                          className={`${styles.badge} ${styles[`badge_${tone}`]}`}
-                        >
-                          {prettyStatus(b.status)}
-                        </span>
-</StatusTip>
+                        <StatusTip status={b.status} audience='driver'>
+                          <span
+                            className={`${styles.badge} ${styles[`badge_${tone}`]}`}
+                          >
+                            {prettyStatus(b.status)}
+                          </span>
+                        </StatusTip>
                       </div>
                     </td>
 

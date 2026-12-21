@@ -755,13 +755,13 @@ export default async function CorporateAccountDetailPage({
                                   zIndex: 5,
                                 }}
                               />
-<StatusTip status={b.status}>
-                              <span
-                                className={`badge badge_${bookingBadgeTone(b.status)}`}
-                              >
-                                {statusLabel(b.status)}
-                              </span>
-</StatusTip>
+                              <StatusTip status={b.status}>
+                                <span
+                                  className={`badge badge_${bookingBadgeTone(b.status)}`}
+                                >
+                                  {statusLabel(b.status)}
+                                </span>
+                              </StatusTip>
                             </td>
                             <td
                               className={styles.td}

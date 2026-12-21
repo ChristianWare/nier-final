@@ -116,13 +116,13 @@ export default function UserNextTrip({
         </h2>
         <div className={styles.tags}>
           <span className={styles.timePill}>{relativeFromNow(pickupAt)}</span>
-<StatusTip status={trip.status} audience="rider">
-          <span
-            className={`badge badge_${STATUS_TONE[trip.status] ?? "neutral"}`}
-          >
-            {STATUS_TEXT[trip.status] ?? trip.status.replace(/_/g, " ")}
-          </span>
-</StatusTip>
+          <StatusTip status={trip.status} audience='rider'>
+            <span
+              className={`badge badge_${STATUS_TONE[trip.status] ?? "neutral"}`}
+            >
+              {STATUS_TEXT[trip.status] ?? trip.status.replace(/_/g, " ")}
+            </span>
+          </StatusTip>
         </div>
       </header>
 

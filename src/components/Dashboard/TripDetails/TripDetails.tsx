@@ -175,11 +175,11 @@ export default function TripDetails({
           <Arrow className='backArrow' /> Back
         </Link>
       </header>
-<StatusTip status={booking.status} audience="rider">
-      <span className={`badge badge_${badgeTone(booking.status)}`}>
-        {statusLabel(booking.status)}
-      </span>
-</StatusTip>
+      <StatusTip status={booking.status} audience='rider'>
+        <span className={`badge badge_${badgeTone(booking.status)}`}>
+          {statusLabel(booking.status)}
+        </span>
+      </StatusTip>
 
       <p className='subheading'>
         Pickup:{" "}
@@ -354,11 +354,11 @@ export default function TripDetails({
                 {booking.statusEvents.map((e) => (
                   <li key={e.id} className={styles.timelineItem}>
                     <div className={styles.timelineTop}>
-<StatusTip status={e.status} audience="rider">
-                      <span className={`badge badge_${badgeTone(e.status)}`}>
-                        {statusLabel(e.status)}
-                      </span>
-</StatusTip>
+                      <StatusTip status={e.status} audience='rider'>
+                        <span className={`badge badge_${badgeTone(e.status)}`}>
+                          {statusLabel(e.status)}
+                        </span>
+                      </StatusTip>
                       <div className={styles.timelineMeta}>
                         {formatDateTime(e.createdAt)}
                         {e.createdBy ? (
@@ -395,11 +395,11 @@ export default function TripDetails({
                       Status
                     </div>
                     <div className='val'>
-<PaymentStatusTip status={booking.payment.status}>
-                      <span className={styles.pill}>
-                        {paymentLabel(booking.payment.status)}
-                      </span>
-</PaymentStatusTip>
+                      <PaymentStatusTip status={booking.payment.status}>
+                        <span className={styles.pill}>
+                          {paymentLabel(booking.payment.status)}
+                        </span>
+                      </PaymentStatusTip>
                     </div>
                   </div>
 

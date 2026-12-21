@@ -239,11 +239,13 @@ export default function DriverTripsSnapshot({
               <li key={trip.id} className={styles.row}>
                 <div className={styles.left}>
                   <div className={styles.tripHeader}>
-<StatusTip status={trip.status} audience="driver">
-                    <span className={`badge badge_${statusTone(trip.status)}`}>
-                      {statusLabel(trip.status)}
-                    </span>
-</StatusTip>
+                    <StatusTip status={trip.status} audience='driver'>
+                      <span
+                        className={`badge badge_${statusTone(trip.status)}`}
+                      >
+                        {statusLabel(trip.status)}
+                      </span>
+                    </StatusTip>
                     <span className={styles.tripTime}>
                       {showDate
                         ? formatDateTime(trip.pickupAt, timeZone)

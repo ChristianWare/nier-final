@@ -490,17 +490,21 @@ export default async function UserTripDetailPage({
         <div className={styles.summary}>
           <div className={styles.summaryTags}>
             {rel ? <span className={styles.relPill}>{rel}</span> : null}
-<StatusTip status={currentStatus} audience="rider" paid={currentStatusIsPaidConfirmed}>
-            <span className={`badge badge_${currentStatusTone}`}>
-              {currentStatusLabel}
-            </span>
-</StatusTip>
-            {booking.totalCents > 0 ? (
-<PaymentStatusTip status={booking.payment?.status ?? "NONE"}>
-              <span className={`badge badge_${paymentStatusDisplay.tone}`}>
-                {paymentStatusDisplay.label}
+            <StatusTip
+              status={currentStatus}
+              audience='rider'
+              paid={currentStatusIsPaidConfirmed}
+            >
+              <span className={`badge badge_${currentStatusTone}`}>
+                {currentStatusLabel}
               </span>
-</PaymentStatusTip>
+            </StatusTip>
+            {booking.totalCents > 0 ? (
+              <PaymentStatusTip status={booking.payment?.status ?? "NONE"}>
+                <span className={`badge badge_${paymentStatusDisplay.tone}`}>
+                  {paymentStatusDisplay.label}
+                </span>
+              </PaymentStatusTip>
             ) : null}
           </div>
           <h1 className={styles.summaryTime}>{pickupTime}</h1>

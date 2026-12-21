@@ -421,11 +421,13 @@ export default async function DashboardPaymentsPage({
                           tabIndex={-1}
                           style={{ position: "absolute", inset: 0, zIndex: 5 }}
                         />
-<PaymentStatusTip status={p.status}>
-                        <span className={`badge ${statusBadgeClass(p.status)}`}>
-                          {statusLabel(p.status)}
-                        </span>
-</PaymentStatusTip>
+                        <PaymentStatusTip status={p.status}>
+                          <span
+                            className={`badge ${statusBadgeClass(p.status)}`}
+                          >
+                            {statusLabel(p.status)}
+                          </span>
+                        </PaymentStatusTip>
                       </td>
 
                       {/* Actions */}

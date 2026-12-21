@@ -280,13 +280,13 @@ export default async function TrackPage({
               </span>
             </div>
 
-<StatusTip status={status} audience="rider">
-            <div
-              className={`${styles.statusBadge} ${styles[`status_${statusDisplay.tone}`]}`}
-            >
-              {statusDisplay.label}
-            </div>
-</StatusTip>
+            <StatusTip status={status} audience='rider'>
+              <div
+                className={`${styles.statusBadge} ${styles[`status_${statusDisplay.tone}`]}`}
+              >
+                {statusDisplay.label}
+              </div>
+            </StatusTip>
 
             {statusDisplay.message && (
               <p className={styles.statusMessage}>{statusDisplay.message}</p>

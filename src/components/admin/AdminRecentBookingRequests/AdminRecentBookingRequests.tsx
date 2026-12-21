@@ -419,13 +419,13 @@ export default function AdminRecentBookingRequests({
                         tabIndex={-1}
                       />
                       <div className={styles.cellInner}>
-<StatusTip status={b.status}>
-                        <span
-                          className={`${styles.badge} ${styles[`badge_${tone}`]}`}
-                        >
-                          {prettyStatus(b.status)}
-                        </span>
-</StatusTip>
+                        <StatusTip status={b.status}>
+                          <span
+                            className={`${styles.badge} ${styles[`badge_${tone}`]}`}
+                          >
+                            {prettyStatus(b.status)}
+                          </span>
+                        </StatusTip>
                       </div>
                     </td>
 

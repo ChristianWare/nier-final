@@ -2007,11 +2007,11 @@ export default async function AdminBookingDetailPage({
                       }}
                     >
                       <Tip text={currentStatusTip}>
-                      <span
-                        className={`badge badge_${currentStatusTone} ${styles.badge}`}
-                      >
-                        {currentStatusLabel}
-                      </span>
+                        <span
+                          className={`badge badge_${currentStatusTone} ${styles.badge}`}
+                        >
+                          {currentStatusLabel}
+                        </span>
                       </Tip>
                       {isTrashed && (
                         <span className={`badge badge_bad ${styles.badge}`}>
@@ -2072,9 +2072,9 @@ export default async function AdminBookingDetailPage({
                     <div className='emptyTitle'>Total Payment Due:</div>
                     <div className={styles.paymentInfo}>
                       <Tip text={paymentStatusTipText}>
-                      <span className={`emptySmall ${styles.badge}`}>
-                        {paymentStatusDisplay.label}
-                      </span>
+                        <span className={`emptySmall ${styles.badge}`}>
+                          {paymentStatusDisplay.label}
+                        </span>
                       </Tip>
                       {(isGroupBooking ? groupTotalCents : booking.totalCents) >
                         0 && (

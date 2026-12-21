@@ -422,13 +422,13 @@ export function PersonRecent({ data }: { data: PersonDetail }) {
                               zIndex: 5,
                             }}
                           />
-<StatusTip status={b.status}>
-                          <span
-                            className={`badge badge_${tz.badgeTone(b.status)}`}
-                          >
-                            {tz.statusLabel(b.status)}
-                          </span>
-</StatusTip>
+                          <StatusTip status={b.status}>
+                            <span
+                              className={`badge badge_${tz.badgeTone(b.status)}`}
+                            >
+                              {tz.statusLabel(b.status)}
+                            </span>
+                          </StatusTip>
                         </td>
                         <td
                           className={styles.td}
@@ -581,13 +581,13 @@ export function PersonRecent({ data }: { data: PersonDetail }) {
                               zIndex: 5,
                             }}
                           />
-<StatusTip status={b.status}>
-                          <span
-                            className={`badge badge_${tz.badgeTone(b.status)}`}
-                          >
-                            {tz.statusLabel(b.status)}
-                          </span>
-</StatusTip>
+                          <StatusTip status={b.status}>
+                            <span
+                              className={`badge badge_${tz.badgeTone(b.status)}`}
+                            >
+                              {tz.statusLabel(b.status)}
+                            </span>
+                          </StatusTip>
                         </td>
                         <td
                           className={styles.td}
