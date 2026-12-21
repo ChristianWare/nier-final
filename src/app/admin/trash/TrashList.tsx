@@ -17,7 +17,7 @@ export type TrashRow = {
   kindLabel: string;
   title: string;
   detail: string | null;
-  /** Bookings can be opened while in the Trash. */
+  /** Bookings and people can be opened while in the Trash. */
   href: string | null;
   deletedLabel: string;
   deletedBy: string | null;

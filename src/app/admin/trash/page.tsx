@@ -176,7 +176,11 @@ export default async function AdminTrashPage({
       kindLabel: isTrashKind(t.kind) ? TRASH_KINDS[t.kind].label : t.kind,
       title: t.label,
       detail: t.detail,
-      href: null,
+      // People open their own page in the Trash, with Restore on it.
+      href:
+        t.kind === "user" || t.kind === "driver"
+          ? `/admin/trash/${t.id}`
+          : null,
       deletedLabel: tz.formatDateTime(t.deletedAt, timezone),
       deletedBy: t.deletedById
         ? (deleterName.get(t.deletedById) ?? null)
