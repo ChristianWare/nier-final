@@ -139,6 +139,13 @@ export default function AssignBookingForm({
   }, [currentDriverId, currentVehicleUnitId]);
 
   function handleSave() {
+    // "No driver" on a booking that has one: that's an unassign, so ask
+    // first (the Unassign Driver modal), then save it.
+    if (hasAssignment && !selectedDriverId) {
+      setShowUnassignModal(true);
+      return;
+    }
+
     // Validate required fields
     const newErrors: { driver?: boolean; vehicle?: boolean } = {};
     if (!selectedDriverId) newErrors.driver = true;
@@ -207,7 +214,7 @@ export default function AssignBookingForm({
         setShowUnassignModal(false);
         return;
       }
-      toast.success("Driver unassigned successfully");
+      toast.success("Driver unassigned · Saved");
       setShowUnassignModal(false);
       setSelectedDriverId(null);
       setSelectedVehicleUnitId(null);
@@ -221,6 +228,17 @@ export default function AssignBookingForm({
       router.refresh();
     });
   }
+
+  // A driver picked from a link (?driver=, from the driver's page) is a
+  // one-time suggestion: take it out of the address, so coming back to the
+  // booking doesn't pick them again after they were cleared.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("driver")) return;
+    url.searchParams.delete("driver");
+    window.history.replaceState(window.history.state, "", url.toString());
+  }, []);
 
   // Let the button under Driver Pay run this save (first assignment only)
   useEffect(() => {
@@ -318,7 +336,13 @@ export default function AssignBookingForm({
             disabled={fieldsDisabled}
             className={`${styles.select} ${errors.driver ? styles.selectError : ""} selectBorder emptySmall`}
             onChange={(e) => {
-              setSelectedDriverId(e.target.value || null);
+              const next = e.target.value || null;
+              if (!next && selectedDriverId && !hasAssignment) {
+                toast.success(
+                  "Driver cleared · Nothing was saved, so this booking still has no driver",
+                );
+              }
+              setSelectedDriverId(next);
               setErrors((prev) => ({ ...prev, driver: false }));
             }}
           >
