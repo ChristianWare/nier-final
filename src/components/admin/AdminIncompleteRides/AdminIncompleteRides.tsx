@@ -3,8 +3,16 @@
 import styles from "./AdminIncompleteRides.module.css";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 import Modal from "@/components/shared/Modal/Modal";
+import BulkConfirmModal from "@/components/admin/BulkConfirmModal/BulkConfirmModal";
+import FilterSelect from "@/components/shared/FilterSelect/FilterSelect";
+import ListPager, { usePaged } from "@/components/admin/ListPager/ListPager";
+import { PaymentTag } from "@/components/admin/RideBadges/RideBadges";
+import type { PaymentTagInfo } from "@/lib/booking/rideBadges";
 import { updateBookingStatus } from "../../../../actions/admin/bookings";
+import { markRidesComplete } from "../../../../actions/admin/bulkCompleteRides";
 
 export type IncompleteRideItem = {
   id: string;
@@ -18,11 +26,17 @@ export type IncompleteRideItem = {
   driverName: string | null;
   totalCents: number;
   currency: string;
+  /** Paid / Partly paid / Unpaid, or null when there's nothing to say. */
+  payment: PaymentTagInfo | null;
   customer: {
     name: string;
     email: string | null;
   };
 };
+
+type PayFilter = "all" | "paid" | "unpaid";
+
+const isPaid = (r: IncompleteRideItem) => r.payment?.tone === "paid";
 
 type Props = {
   items: IncompleteRideItem[];
@@ -86,11 +100,70 @@ export default function AdminIncompleteRides({
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+  const [payFilter, setPayFilter] = useState<PayFilter>("all");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkPending, setBulkPending] = useState(false);
 
   const visible = useMemo(
     () => items.filter((item) => !dismissed.has(item.id)),
     [items, dismissed],
   );
+  const paidCount = visible.filter(isPaid).length;
+  const shown = visible.filter((r) =>
+    payFilter === "paid"
+      ? isPaid(r)
+      : payFilter === "unpaid"
+        ? !isPaid(r)
+        : true,
+  );
+  // 25 a page; a new filter starts at page 1. Picks are kept across pages.
+  const paged = usePaged(shown, payFilter, 25);
+  const pageAllOn =
+    paged.rows.length > 0 && paged.rows.every((r) => selected.has(r.id));
+  const picked = visible.filter((r) => selected.has(r.id));
+  const n = picked.length;
+  const pickedUnpaid = picked.filter((r) => !isPaid(r)).length;
+  const rideWord = (k: number) => (k === 1 ? "ride" : "rides");
+
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const togglePage = () =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const r of paged.rows) {
+        if (pageAllOn) next.delete(r.id);
+        else next.add(r.id);
+      }
+      return next;
+    });
+
+  async function runBulk() {
+    if (bulkPending || n === 0) return;
+    setBulkPending(true);
+    try {
+      const res = await markRidesComplete(picked.map((r) => r.id));
+      if (res.done.length > 0) {
+        toast.success(
+          `Marked ${res.done.length} ${rideWord(res.done.length)} complete`,
+        );
+      }
+      for (const e of res.errors) toast.error(e);
+      setDismissed((prev) => new Set([...prev, ...res.done]));
+      setSelected(new Set());
+      setBulkOpen(false);
+      startTransition(() => router.refresh());
+    } finally {
+      setBulkPending(false);
+    }
+  }
 
   const confirmingItem = confirmId
     ? (visible.find((i) => i.id === confirmId) ?? null)
@@ -105,6 +178,11 @@ export default function AdminIncompleteRides({
     const id = confirmId;
     // Optimistic: remove from list immediately
     setDismissed((prev) => new Set([...prev, id]));
+    setSelected((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
     setConfirmId(null);
 
     startTransition(async () => {
@@ -139,12 +217,63 @@ export default function AdminIncompleteRides({
               finished so earnings are correctly recorded in payroll reports.
             </p>
           </div>
+          <div className={styles.controls}>
+            <FilterSelect
+              label='Payment'
+              value={payFilter}
+              onChange={setPayFilter}
+              options={[
+                { value: "all", label: "All", count: visible.length },
+                { value: "paid", label: "Paid", count: paidCount },
+                {
+                  value: "unpaid",
+                  label: "Not paid",
+                  count: visible.length - paidCount,
+                },
+              ]}
+            />
+            <span className='miniNote'>
+              Tick rides to mark several complete at once.
+            </span>
+          </div>
         </header>
+
+        {n > 0 ? (
+          <div className={styles.bar}>
+            <span className={styles.barCount}>
+              {n} {rideWord(n)} selected
+            </span>
+            <button
+              type='button'
+              className={`${styles.barBtn} ${styles.barGood}`}
+              disabled={bulkPending}
+              onClick={() => setBulkOpen(true)}
+            >
+              Mark complete
+            </button>
+            <button
+              type='button'
+              className={styles.barGhost}
+              disabled={bulkPending}
+              onClick={() => setSelected(new Set())}
+            >
+              Clear
+            </button>
+          </div>
+        ) : null}
 
         <div className={styles.tableCard}>
           <table className={styles.table}>
             <thead className={styles.thead}>
               <tr className={styles.trHead}>
+                <th className={`${styles.th} ${styles.thCheck}`}>
+                  <input
+                    type='checkbox'
+                    checked={pageAllOn}
+                    onChange={togglePage}
+                    aria-label='Select every ride on this page'
+                  />
+                </th>
                 <th className={styles.th}>Status</th>
                 <th className={styles.th}>Pickup</th>
                 <th className={styles.th}>Overdue</th>
@@ -156,7 +285,7 @@ export default function AdminIncompleteRides({
             </thead>
 
             <tbody>
-              {visible.map((b) => {
+              {paged.rows.map((b) => {
                 const pickupLabel = formatPickupAt(b.pickupAtIso, timeZone);
                 const overdue = overdueLabel(b.pickupAtIso, b.durationMinutes);
                 const tone = statusTone(b.status);
@@ -164,7 +293,21 @@ export default function AdminIncompleteRides({
                 const route = `${shortAddress(b.pickupAddress)} → ${shortAddress(b.dropoffAddress)}`;
 
                 return (
-                  <tr key={b.id} className={styles.tr}>
+                  <tr
+                    key={b.id}
+                    className={`${styles.tr} ${selected.has(b.id) ? styles.trPicked : ""}`}
+                  >
+                    <td
+                      className={`${styles.td} ${styles.tdCheck}`}
+                      data-label='Select'
+                    >
+                      <input
+                        type='checkbox'
+                        checked={selected.has(b.id)}
+                        onChange={() => toggle(b.id)}
+                        aria-label={`Select ${b.customer.name}, ${pickupLabel}`}
+                      />
+                    </td>
                     <td className={styles.td} data-label='Status'>
                       <Link
                         href={href}
@@ -172,12 +315,15 @@ export default function AdminIncompleteRides({
                         aria-hidden='true'
                         tabIndex={-1}
                       />
-                      <div className={styles.cellInner}>
+                      <div
+                        className={`${styles.cellInner} ${styles.statusStack}`}
+                      >
                         <span
                           className={`${styles.badge} ${styles[`badge_${tone}`]}`}
                         >
                           {prettyStatus(b.status)}
                         </span>
+                        {b.payment ? <PaymentTag payment={b.payment} /> : null}
                       </div>
                     </td>
 
@@ -288,7 +434,43 @@ export default function AdminIncompleteRides({
             </tbody>
           </table>
         </div>
+        {shown.length === 0 ? (
+          <p className='emptySmall'>No rides match this filter.</p>
+        ) : null}
+        <ListPager
+          page={paged.page}
+          pages={paged.pages}
+          total={paged.total}
+          noun='rides'
+          onPage={paged.setPage}
+          label='Incomplete ride pages'
+        />
       </section>
+
+      <BulkConfirmModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        onConfirm={runBulk}
+        pending={bulkPending}
+        title={`Mark ${n} ${rideWord(n)} complete?`}
+        body={
+          <>
+            Each ride is recorded in driver earnings and payroll, and corporate
+            rides get their invoice, the same as marking them one by one.
+            {pickedUnpaid > 0 ? (
+              <>
+                {" "}
+                <strong>
+                  {pickedUnpaid} of them{" "}
+                  {pickedUnpaid === 1 ? "isn't" : "aren't"} marked paid.
+                </strong>
+              </>
+            ) : null}
+          </>
+        }
+        confirmLabel='Mark complete'
+        pendingLabel='Marking complete...'
+      />
 
       <Modal isOpen={confirmId !== null} onClose={() => setConfirmId(null)}>
         <div className={styles.modalContent}>

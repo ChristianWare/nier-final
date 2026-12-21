@@ -2,6 +2,7 @@
 
 import styles from "./AdminOutstandingBalances.module.css";
 import FilterSelect from "@/components/shared/FilterSelect/FilterSelect";
+import ListPager, { usePaged } from "@/components/admin/ListPager/ListPager";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -148,6 +149,9 @@ export default function AdminOutstandingBalances({
     );
   }, [items, balanceFilter, urgencyFilter]);
 
+  // 10 a page; a new filter starts at page 1.
+  const paged = usePaged(filtered, `${balanceFilter}|${urgencyFilter}`);
+
   const filteredOutstanding = filtered.reduce(
     (sum, x) => sum + x.outstandingCents,
     0,
@@ -258,7 +262,7 @@ export default function AdminOutstandingBalances({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((b) => {
+              {paged.rows.map((b) => {
                 const pickup = formatPickup(b.pickupAtIso, timeZone);
                 const tone = urgencyTone(b.pickupAtIso);
                 const href = `${bookingHrefBase}/${encodeURIComponent(b.id)}#payment-section`;
@@ -428,6 +432,14 @@ export default function AdminOutstandingBalances({
           </table>
         </div>
       )}
+      <ListPager
+        page={paged.page}
+        pages={paged.pages}
+        total={paged.total}
+        noun='bookings'
+        onPage={paged.setPage}
+        label='Balance pages'
+      />
 
       {filtered.length > 0 && (
         <div className={styles.footer}>

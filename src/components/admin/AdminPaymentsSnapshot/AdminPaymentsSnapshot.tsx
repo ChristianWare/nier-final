@@ -4,6 +4,7 @@
 import styles from "./AdminPaymentsSnapshot.module.css";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import FilterSelect from "@/components/shared/FilterSelect/FilterSelect";
 
 export type PaymentItem = {
   id: string;
@@ -208,35 +209,33 @@ export default function AdminPaymentsSnapshot({
         </div>
 
         <div className={styles.controls}>
-          <div
-            className={styles.tabs}
-            role='tablist'
-            aria-label='Payment filter'
-          >
-            {(
-              [
-                "received_today",
-                "received_week",
-                "links_today",
-                "links_week",
-              ] as TabBucket[]
-            ).map((tab) => (
-              <button
-                key={tab}
-                type='button'
-                className={`${styles.tab} ${activeTab === tab ? styles.tabActive : ""}`}
-                onClick={() => setActiveTab(tab)}
-              >
-                {tabLabel(tab)}
-                <span className={styles.tabCount}>
-                  {tab === "received_today" && stats.todayCount}
-                  {tab === "received_week" && stats.weekCount}
-                  {tab === "links_today" && stats.linksToday}
-                  {tab === "links_week" && stats.linksWeek}
-                </span>
-              </button>
-            ))}
-          </div>
+          <FilterSelect
+            label='Show'
+            value={activeTab}
+            onChange={setActiveTab}
+            options={[
+              {
+                value: "received_today",
+                label: tabLabel("received_today"),
+                count: stats.todayCount,
+              },
+              {
+                value: "received_week",
+                label: tabLabel("received_week"),
+                count: stats.weekCount,
+              },
+              {
+                value: "links_today",
+                label: tabLabel("links_today"),
+                count: stats.linksToday,
+              },
+              {
+                value: "links_week",
+                label: tabLabel("links_week"),
+                count: stats.linksWeek,
+              },
+            ]}
+          />
         </div>
       </header>
 

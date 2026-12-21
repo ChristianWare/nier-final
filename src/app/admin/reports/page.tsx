@@ -25,7 +25,9 @@ import {
   kpisFromChartData,
 } from "@/lib/earnings/moneyIn";
 import { findTripCashPayments } from "@/lib/earnings/tripCash";
-import { loadReportRides } from "@/lib/reports/rideStats";
+import { driverStats, loadReportRides } from "@/lib/reports/rideStats";
+import OperationalMetricsSection from "./OperationalMetricsSection";
+import DriverPerformanceSection from "./DriverPerformanceSection";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -302,10 +304,6 @@ export default async function AdminReportsPage({
     view === "all"
       ? { period: "all" }
       : { period: "range", from: firstDay, to: lastDay };
-  const dashboardHref =
-    view === "all"
-      ? "/admin?tab=reporting&range=all"
-      : `/admin?tab=reporting&range=range&from=${firstDay}&to=${lastDay}${basis === "created" ? "&basis=created" : ""}`;
   const taxYearParam = spGet(sp, "taxYear");
   const taxYear =
     taxYearParam && years.includes(taxYearParam)
@@ -446,7 +444,22 @@ export default async function AdminReportsPage({
         basisLabel={basisLabel}
         basis={basis}
         exportParams={exportParams}
-        dashboardHref={dashboardHref}
+      >
+        <OperationalMetricsSection
+          chartsOnly
+          rides={rides}
+          todayStart={todayStart}
+          timeZone={companyTz}
+          rangeLabel={rangeLabel}
+          basisLabel={basisLabel}
+        />
+      </OperationsSummarySection>
+      <DriverPerformanceSection
+        drivers={driverStats(rides, now, todayStart)}
+        rangeLabel={rangeLabel}
+        basisLabel={basisLabel}
+        currency={currency}
+        linkToDrivers
       />
       <CorporateSection
         period={sectionPeriod}

@@ -441,3 +441,89 @@
     justify-content: flex-start;
   }
 }
+
+/* Payment filter, and the bar for the ticked rides (as on the Trash) */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.2rem;
+  margin-top: 1.6rem;
+  padding: 1.2rem 1.6rem;
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  background-color: var(--cream);
+}
+
+.barCount {
+  margin-right: auto;
+  font-weight: 700;
+}
+
+.barBtn {
+  padding: 0.8rem 1.4rem;
+  border: 1px solid var(--black);
+  border-radius: 5px;
+  background: var(--white);
+  color: var(--black);
+  font-family: inherit;
+  font-size: 1.4rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.barGood {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--white);
+}
+
+.barGhost {
+  border: none;
+  background: none;
+  color: var(--paragraph);
+  font-family: inherit;
+  font-size: 1.4rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.barBtn:disabled,
+.barGhost:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.thCheck,
+.tdCheck {
+  width: 4.4rem;
+  padding-right: 0;
+}
+
+.tdCheck {
+  z-index: 3;
+}
+
+.trPicked {
+  background: rgba(22, 163, 74, 0.06);
+}
+
+/* The ride's status, with its payment tag under it */
+.statusStack {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+@media screen and (max-width: 768px) {
+  .tdCheck {
+    width: 100%;
+  }
+}

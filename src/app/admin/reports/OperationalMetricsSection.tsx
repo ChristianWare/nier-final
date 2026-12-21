@@ -1,5 +1,6 @@
 // Operational Metrics: status mix, completion, cancellations, no-shows, lead
-// time and peak times. Shown on the dashboard's Reporting tab.
+// time and peak times. On the Reports page (Bookings & operations), where
+// only the charts are used: chartsOnly.
 import {
   leadTimeBuckets,
   operationalStats,
@@ -37,12 +38,15 @@ export default function OperationalMetricsSection({
   timeZone,
   rangeLabel,
   basisLabel,
+  chartsOnly = false,
 }: {
   rides: ReportRide[];
   todayStart: Date;
   timeZone: string;
   rangeLabel: string;
   basisLabel: string;
+  /** Just the charts (the KPIs are shown by the section around them). */
+  chartsOnly?: boolean;
 }) {
   const ops = operationalStats(rides, todayStart);
   const bookingsByStatus = ops.byStatus.map((x) => ({
@@ -59,6 +63,71 @@ export default function OperationalMetricsSection({
   const completionRate = ops.completionRate ?? 0;
   const cancellationRate = ops.cancellationRate ?? 0;
   const noShowRate = ops.noShowRate ?? 0;
+
+  const charts = (
+    <>
+      <div className={styles.chartsRow}>
+        <div className={styles.chartCard}>
+          <div className={styles.chartHeader}>
+            <h3 className={`cardTitle h6`}>Bookings by Status</h3>
+            <span className='miniNote'>Distribution</span>
+          </div>
+          <div className={styles.chartBodyPie}>
+            <StatusPieChart
+              data={bookingsByStatus}
+              dataKey='value'
+              colors={[
+                "#10b981",
+                "#3b82f6",
+                "#8b5cf6",
+                "#f59e0b",
+                "#ef4444",
+                "#6b7280",
+                "#ec4899",
+                "#06b6d4",
+              ]}
+            />
+          </div>
+        </div>
+
+        <div className={styles.chartCard}>
+          <div className={styles.chartHeader}>
+            <h3 className={`cardTitle h6`}>Lead Time Distribution</h3>
+            <span className='miniNote'>How far in advance customers book</span>
+          </div>
+          <div className={styles.chartBodyPie}>
+            <LeadTimePieChart data={leadTimeData} />
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.chartsRow}>
+        <div className={styles.chartCard}>
+          <div className={styles.chartHeader}>
+            <h3 className={`cardTitle h6`}>Peak Days</h3>
+            <span className='miniNote'>Busiest days of the week</span>
+          </div>
+          <div className={styles.chartBodyPie}>
+            <PeakTimesPieChart data={peakTimesData.dayData} />
+          </div>
+        </div>
+
+        <div className={styles.chartCard}>
+          <div className={styles.chartHeader}>
+            <h3 className={`cardTitle h6`}>Peak Hours</h3>
+            <span className='miniNote'>Busiest times of day</span>
+          </div>
+          <div className={styles.chartBodyPie}>
+            <PeakTimesPieChart
+              data={peakTimesData.hourData}
+              colors={["#fbbf24", "#f97316", "#8b5cf6", "#1e3a5f"]}
+            />
+          </div>
+        </div>
+      </div>
+    </>
+  );
+  if (chartsOnly) return charts;
 
   return (
     <>
@@ -99,67 +168,7 @@ export default function OperationalMetricsSection({
           />
         </div>
 
-        <div className={styles.chartsRow}>
-          <div className={styles.chartCard}>
-            <div className={styles.chartHeader}>
-              <h3 className={`cardTitle h6`}>Bookings by Status</h3>
-              <span className='miniNote'>Distribution</span>
-            </div>
-            <div className={styles.chartBodyPie}>
-              <StatusPieChart
-                data={bookingsByStatus}
-                dataKey='value'
-                colors={[
-                  "#10b981",
-                  "#3b82f6",
-                  "#8b5cf6",
-                  "#f59e0b",
-                  "#ef4444",
-                  "#6b7280",
-                  "#ec4899",
-                  "#06b6d4",
-                ]}
-              />
-            </div>
-          </div>
-
-          <div className={styles.chartCard}>
-            <div className={styles.chartHeader}>
-              <h3 className={`cardTitle h6`}>Lead Time Distribution</h3>
-              <span className='miniNote'>
-                How far in advance customers book
-              </span>
-            </div>
-            <div className={styles.chartBodyPie}>
-              <LeadTimePieChart data={leadTimeData} />
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.chartsRow}>
-          <div className={styles.chartCard}>
-            <div className={styles.chartHeader}>
-              <h3 className={`cardTitle h6`}>Peak Days</h3>
-              <span className='miniNote'>Busiest days of the week</span>
-            </div>
-            <div className={styles.chartBodyPie}>
-              <PeakTimesPieChart data={peakTimesData.dayData} />
-            </div>
-          </div>
-
-          <div className={styles.chartCard}>
-            <div className={styles.chartHeader}>
-              <h3 className={`cardTitle h6`}>Peak Hours</h3>
-              <span className='miniNote'>Busiest times of day</span>
-            </div>
-            <div className={styles.chartBodyPie}>
-              <PeakTimesPieChart
-                data={peakTimesData.hourData}
-                colors={["#fbbf24", "#f97316", "#8b5cf6", "#1e3a5f"]}
-              />
-            </div>
-          </div>
-        </div>
+        {charts}
       </section>
     </>
   );

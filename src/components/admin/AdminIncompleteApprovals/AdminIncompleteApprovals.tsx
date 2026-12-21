@@ -3,6 +3,8 @@
 import styles from "./AdminIncompleteApprovals.module.css";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import FilterSelect from "@/components/shared/FilterSelect/FilterSelect";
+import ListPager, { usePaged } from "@/components/admin/ListPager/ListPager";
 
 export type IncompleteApprovalItem = {
   id: string;
@@ -174,6 +176,9 @@ export default function AdminIncompleteApprovals({
     return list;
   }, [items, filter]);
 
+  // 10 a page; a new filter starts at page 1.
+  const paged = usePaged(filtered, filter);
+
   if (items.length === 0) return null;
 
   return (
@@ -198,39 +203,24 @@ export default function AdminIncompleteApprovals({
         </div>
 
         <div className={styles.controls}>
-          <div
-            className={styles.tabs}
-            role='tablist'
-            aria-label='Approval filter'
-          >
-            {(
-              [
-                { key: "all", label: "All", count: counts.total },
-                { key: "route", label: "Route", count: counts.route },
-                { key: "price", label: "Price", count: counts.price },
-                { key: "driver", label: "Driver", count: counts.driver },
-                { key: "vehicle", label: "Vehicle", count: counts.vehicle },
-                {
-                  key: "driverPay",
-                  label: "Driver pay",
-                  count: counts.driverPay,
-                },
-                { key: "payment", label: "Payment", count: counts.payment },
-              ] as { key: ApprovalFilter; label: string; count: number }[]
-            ).map((tab) => (
-              <button
-                key={tab.key}
-                type='button'
-                className={`tab ${filter === tab.key ? "tabActive " + styles.tabActive : ""}`}
-                onClick={() => setFilter(tab.key)}
-              >
-                {tab.label}
-                <span className='countPill' style={{ marginLeft: 4 }}>
-                  {tab.count}
-                </span>
-              </button>
-            ))}
-          </div>
+          <FilterSelect
+            label='Show'
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: "all", label: "All", count: counts.total },
+              { value: "route", label: "Route", count: counts.route },
+              { value: "price", label: "Price", count: counts.price },
+              { value: "driver", label: "Driver", count: counts.driver },
+              { value: "vehicle", label: "Vehicle", count: counts.vehicle },
+              {
+                value: "driverPay",
+                label: "Driver pay",
+                count: counts.driverPay,
+              },
+              { value: "payment", label: "Payment", count: counts.payment },
+            ]}
+          />
         </div>
       </header>
       <section
@@ -256,7 +246,7 @@ export default function AdminIncompleteApprovals({
               </thead>
 
               <tbody>
-                {filtered.map((b) => {
+                {paged.rows.map((b) => {
                   const pickup = formatAt(b.pickupAtIso, timeZone);
                   const missing = getMissingItems(b.approvals);
                   const anchor = getAnchor(b.approvals);
@@ -381,6 +371,14 @@ export default function AdminIncompleteApprovals({
             </table>
           </div>
         )}
+        <ListPager
+          page={paged.page}
+          pages={paged.pages}
+          total={paged.total}
+          noun='bookings'
+          onPage={paged.setPage}
+          label='Approval pages'
+        />
       </section>
     </>
   );

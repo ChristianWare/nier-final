@@ -1,0 +1,12 @@
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.6rem;
+}
+
+.pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

@@ -6,11 +6,7 @@ import AdminPageIntro from "@/components/admin/AdminPageIntro/AdminPageIntro";
 import AdminAlerts, {
   AlertItem,
 } from "@/components/admin/AdminAlerts/AdminAlerts";
-import AdminScheduleSnapshot from "@/components/admin/AdminScheduleSnapshot/AdminScheduleSnapshot";
 import AdminDriverSnapshot from "@/components/admin/AdminDriverSnapshot/AdminDriverSnapshot";
-import AdminVehicleSnapshot, {
-  VehicleCategoryReadiness,
-} from "@/components/admin/AdminVehicleSnapshot/AdminVehicleSnapshot";
 import AdminActivityFeed, {
   AdminActivityItem,
 } from "@/components/admin/AdminActivityFeed/AdminActivityFeed";
@@ -32,6 +28,7 @@ import { getCompanySettings } from "../../../actions/admin/companySettings";
 import * as tz from "@/lib/timezone";
 import { getBookingWizardSetupAlerts } from "./lib/getBookingWizardSetupAlerts";
 import { getAdminFinanceSnapshot } from "./lib/getAdminFinanceSnapshot";
+import { paymentTag } from "@/lib/booking/rideBadges";
 import AdminQuickActions from "@/components/admin/AdminQuickActions/AdminQuickActions";
 import AdminIncompleteApprovals, {
   IncompleteApprovalItem,
@@ -43,7 +40,6 @@ import AdminIncompleteRides, {
   IncompleteRideItem,
 } from "@/components/admin/AdminIncompleteRides/AdminIncompleteRides";
 import AdminDashboardTabs from "@/components/admin/AdminDashboardTabs/AdminDashboardTabs";
-import DashboardReporting from "./DashboardReporting";
 import AdminInvoicesSnapshot, {
   AdminInvoiceItem,
 } from "@/components/admin/AdminInvoicesSnapshot/AdminInvoicesSnapshot";
@@ -217,7 +213,6 @@ export default async function AdminHome({
 }) {
   noStore();
   const sp = (await searchParams) ?? {};
-  const showReporting = sp.tab === "reporting";
 
   const { timezone: companyTz } = await getCompanySettings();
 
@@ -267,22 +262,10 @@ export default async function AdminHome({
     allUnassignedCount,
     allUnassignedBookings,
 
-    todayTotal,
-    todayConfirmed,
-    todayUnassigned,
-    tomorrowTotal,
-    tomorrowConfirmed,
-    tomorrowUnassigned,
-    tripsNext3Hours,
-    earliestUpcoming,
 
     activeDrivers,
     driversAssignedTodayDistinct,
 
-    activeUnits,
-    inactiveUnits,
-    activeUnitsByCategory,
-    assignedActiveUnitsToday,
 
     recentBookingRequestsRaw,
 
@@ -441,62 +424,6 @@ export default async function AdminHome({
       },
     }),
 
-    db.booking.count({
-      where: {
-        pickupAt: { gte: todayStart, lt: tomorrowStart },
-        NOT: { status: { in: cancelledLike as any } },
-      },
-    }),
-    db.booking.count({
-      where: {
-        pickupAt: { gte: todayStart, lt: tomorrowStart },
-        status: "CONFIRMED",
-      },
-    }),
-    db.booking.count({
-      where: {
-        pickupAt: { gte: todayStart, lt: tomorrowStart },
-        assignment: { is: null },
-        NOT: { status: { in: cancelledLike as any } },
-      },
-    }),
-
-    db.booking.count({
-      where: {
-        pickupAt: { gte: tomorrowStart, lt: dayAfterStart },
-        NOT: { status: { in: cancelledLike as any } },
-      },
-    }),
-    db.booking.count({
-      where: {
-        pickupAt: { gte: tomorrowStart, lt: dayAfterStart },
-        status: "CONFIRMED",
-      },
-    }),
-    db.booking.count({
-      where: {
-        pickupAt: { gte: tomorrowStart, lt: dayAfterStart },
-        assignment: { is: null },
-        NOT: { status: { in: cancelledLike as any } },
-      },
-    }),
-
-    db.booking.count({
-      where: {
-        pickupAt: { gte: now, lt: next3h },
-        NOT: { status: { in: cancelledLike as any } },
-      },
-    }),
-
-    db.booking.findFirst({
-      where: {
-        pickupAt: { gte: now },
-        NOT: { status: { in: cancelledLike as any } },
-      },
-      orderBy: [{ pickupAt: "asc" }],
-      select: { pickupAt: true },
-    }),
-
     db.user.count({ where: { roles: { has: "DRIVER" } } }),
     db.assignment.findMany({
       where: {
@@ -507,29 +434,6 @@ export default async function AdminHome({
       },
       select: { driverId: true },
       distinct: ["driverId"],
-    }),
-
-    db.vehicleUnit.count({ where: { active: true } }),
-    db.vehicleUnit.count({ where: { active: false } }),
-    db.vehicleUnit.groupBy({
-      by: ["categoryId"],
-      where: { active: true },
-      _count: { _all: true },
-    }),
-    db.vehicleUnit.findMany({
-      where: {
-        active: true,
-        assignments: {
-          some: {
-            booking: {
-              pickupAt: { gte: todayStart, lt: tomorrowStart },
-              NOT: { status: { in: cancelledLike as any } },
-            },
-          },
-        },
-      },
-      select: { id: true, categoryId: true },
-      distinct: ["id"],
     }),
 
     // Recent booking requests - PENDING_REVIEW + recent corporate bookings
@@ -994,7 +898,7 @@ export default async function AdminHome({
         ],
       },
       orderBy: [{ pickupAt: "asc" }],
-      take: 50,
+      take: 500,
       select: {
         id: true,
         status: true,
@@ -1038,7 +942,7 @@ export default async function AdminHome({
         pickupAt: { gte: now },
       },
       orderBy: [{ pickupAt: "asc" }],
-      take: 100,
+      take: 500,
       select: {
         id: true,
         status: true,
@@ -1065,7 +969,7 @@ export default async function AdminHome({
         },
       },
       orderBy: [{ pickupAt: "asc" }],
-      take: 50,
+      take: 500,
       select: {
         id: true,
         status: true,
@@ -1083,6 +987,8 @@ export default async function AdminHome({
         assignment: {
           select: { driver: { select: { name: true } } },
         },
+        payment: { select: { status: true } },
+        tripGroup: { select: { paymentStatus: true, amountPaidCents: true } },
       },
     }),
   ]);
@@ -1463,55 +1369,6 @@ export default async function AdminHome({
   const paymentLinksThisWeek: PaymentItem[] = (
     paymentLinksWeekRaw as any[]
   ).map((p) => transformPayment(p, true));
-
-  const assignedActiveUnitIdsToday = new Set(
-    (assignedActiveUnitsToday as any[]).map((u) => u.id),
-  );
-  const availableUnitsToday = Math.max(
-    0,
-    activeUnits - assignedActiveUnitIdsToday.size,
-  );
-
-  const assignedByCategory = new Map<string, number>();
-  for (const u of assignedActiveUnitsToday as any[]) {
-    const key = u.categoryId ?? "unassigned";
-    assignedByCategory.set(key, (assignedByCategory.get(key) ?? 0) + 1);
-  }
-
-  const categoryIds = (activeUnitsByCategory as any[])
-    .map((g) => g.categoryId)
-    .filter((x): x is string => typeof x === "string");
-
-  const categoryRows = categoryIds.length
-    ? await db.vehicle.findMany({
-        where: { id: { in: categoryIds } },
-        select: { id: true, name: true },
-      })
-    : [];
-
-  const categoryNameById = new Map(categoryRows.map((c) => [c.id, c.name]));
-
-  const byCategory: VehicleCategoryReadiness[] = (
-    activeUnitsByCategory as any[]
-  )
-    .map((g) => {
-      const key = g.categoryId ?? "unassigned";
-      const activeCount = g._count._all;
-      const assignedCount = assignedByCategory.get(key) ?? 0;
-      const name =
-        g.categoryId == null
-          ? "Unassigned"
-          : (categoryNameById.get(g.categoryId) ?? "Unknown");
-
-      return {
-        id: key,
-        name,
-        activeUnits: activeCount,
-        availableToday: Math.max(0, activeCount - assignedCount),
-      };
-    })
-    .sort((a, b) => b.activeUnits - a.activeUnits)
-    .slice(0, 8);
 
   const activity: AdminActivityItem[] = [];
 
@@ -2069,6 +1926,11 @@ export default async function AdminHome({
       driverName: b.assignment?.driver?.name?.trim() ?? null,
       totalCents: b.totalCents ?? 0,
       currency: b.currency ?? "usd",
+      payment: paymentTag({
+        status: b.status,
+        paymentStatus: b.payment?.status ?? null,
+        trip: b.tripGroup ?? null,
+      }),
       customer: {
         name:
           (b.user?.name ?? "").trim() ||
@@ -2191,16 +2053,6 @@ export default async function AdminHome({
         // Outstanding balances: total unpaid/partial items
         countOutstandingBalances={outstandingBalanceItems.length}
         countInvoices={outstandingInvoiceCount}
-        // ── Reporting tab: its charts load only when the tab is opened ──
-        initialTab={showReporting ? "reporting" : undefined}
-        reportingHref={showReporting ? undefined : "/admin?tab=reporting"}
-        reporting={
-          showReporting ? (
-            <DashboardReporting sp={sp} timezone={companyTz} />
-          ) : (
-            <p className='miniNote'>Loading reports…</p>
-          )
-        }
         // ── Panel content — server components passed as ReactNode slots ──
         bookingRequests={
           <AdminRecentBookingRequests
@@ -2270,28 +2122,6 @@ export default async function AdminHome({
       />
       <AdminDriverSnapshot />
 
-      <AdminScheduleSnapshot
-        today={{
-          total: todayTotal,
-          confirmed: todayConfirmed,
-          unassigned: todayUnassigned,
-        }}
-        tomorrow={{
-          total: tomorrowTotal,
-          confirmed: tomorrowConfirmed,
-          unassigned: tomorrowUnassigned,
-        }}
-        earliestUpcomingPickupAt={earliestUpcoming?.pickupAt ?? null}
-        tripsNext3Hours={tripsNext3Hours}
-        timeZone={companyTz}
-      />
-
-      <AdminVehicleSnapshot
-        activeUnits={activeUnits}
-        availableUnitsToday={availableUnitsToday}
-        inactiveUnits={inactiveUnits}
-        byCategory={byCategory}
-      />
       <AdminActivityFeed items={activityTop10} timeZone={companyTz} />
     </section>
   );

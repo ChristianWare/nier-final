@@ -23,6 +23,17 @@ const STATUS_CLASS: Record<StatusBadgeInfo["tone"], string> = {
   draft: `badge_neutral ${styles.tone_draft}`,
 };
 
+/** Just the payment tag (Paid, Unpaid…), explained on hover or tap. */
+export function PaymentTag({ payment }: { payment: PaymentTagInfo }) {
+  return (
+    <Tip text={payment.tip}>
+      <span className={`${styles.tag} ${styles[`tag_${payment.tone}`]}`}>
+        {payment.label}
+      </span>
+    </Tip>
+  );
+}
+
 /** A ride's status badge and payment tag, each explained on hover or tap. */
 export default function RideBadges({
   status,

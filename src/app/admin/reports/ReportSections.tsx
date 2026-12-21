@@ -347,7 +347,7 @@ export async function DriverPaySection({
   );
 }
 
-// ── Bookings & operations (the charts are on the dashboard) ─────────────────
+// ── Bookings & operations (the KPIs, then the charts passed in) ──────────────
 
 export function OperationsSummarySection({
   rides,
@@ -356,7 +356,7 @@ export function OperationsSummarySection({
   basisLabel,
   basis,
   exportParams,
-  dashboardHref,
+  children,
 }: {
   rides: ReportRide[];
   todayStart: Date;
@@ -364,7 +364,8 @@ export function OperationsSummarySection({
   basisLabel: string;
   basis: "pickup" | "created";
   exportParams: Record<string, string>;
-  dashboardHref: string;
+  /** The status, lead-time and peak-time charts. */
+  children?: React.ReactNode;
 }) {
   const ops = operationalStats(rides, todayStart);
   const pct = (v: number | null) => (v == null ? "—" : `${v}%`);
@@ -404,10 +405,7 @@ export function OperationsSummarySection({
           }
         />
       </div>
-      <Link className={styles.inlineLink} href={dashboardHref}>
-        Status, lead-time, peak-time and driver charts are on the
-        dashboard&apos;s Reporting tab →
-      </Link>
+      {children}
     </section>
   );
 }
